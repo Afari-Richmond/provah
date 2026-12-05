@@ -58,9 +58,11 @@ export function MarketingNavBar({ profile }: { profile: Profile | null }) {
       <style>{`
         .pv-marketing-links, .pv-marketing-actions { display: flex; }
         .pv-marketing-toggle { display: none; }
+        .pv-marketing-dropdown { display: none; }
         @media (max-width: 760px) {
           .pv-marketing-links, .pv-marketing-actions { display: none; }
           .pv-marketing-toggle { display: flex; }
+          .pv-marketing-dropdown { display: grid; }
         }
         .pv-skip-link {
           position: absolute;
@@ -181,8 +183,8 @@ export function MarketingNavBar({ profile }: { profile: Profile | null }) {
       </div>
 
       <div
+        className="pv-marketing-dropdown"
         style={{
-          display: "grid",
           gridTemplateRows: open ? "1fr" : "0fr",
           transition: "grid-template-rows 240ms ease",
         }}
@@ -192,10 +194,10 @@ export function MarketingNavBar({ profile }: { profile: Profile | null }) {
             minHeight: 0,
             overflow: "hidden",
             borderTop: open ? "1px solid #ddd" : "1px solid transparent",
-            padding: "8px 32px 20px",
+            padding: open ? "8px 32px 20px" : "0 32px",
             display: "flex",
             flexDirection: "column",
-            transition: "border-color 240ms ease",
+            transition: "border-color 240ms ease, padding 240ms ease",
           }}
         >
           {NAV_LINKS.map((link) => (

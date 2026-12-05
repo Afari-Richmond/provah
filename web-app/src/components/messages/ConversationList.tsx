@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Avatar } from "@/components/ui/Avatar";
 import { timeAgo } from "@/lib/format";
+import { isRecentlyOnline } from "@/lib/presence";
 import type { Conversation } from "@/lib/types";
 
 export function ConversationList({ conversations }: { conversations: Conversation[] }) {
@@ -29,7 +30,15 @@ export function ConversationList({ conversations }: { conversations: Conversatio
               active ? "bg-[var(--color-surface)]" : "hover:bg-[var(--color-surface)]/60"
             }`}
           >
-            <Avatar name={c.counterpartName} seed={c.counterpartId} size={44} />
+            <div className="relative shrink-0">
+              <Avatar name={c.counterpartName} seed={c.counterpartId} size={44} />
+              {isRecentlyOnline(c.counterpartLastSeenAt) && (
+                <span
+                  aria-hidden="true"
+                  className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-white bg-[var(--color-success)]"
+                />
+              )}
+            </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-2">
                 <span className="truncate font-(family-name:--font-space-grotesk) text-sm font-semibold text-[var(--color-ink)]">

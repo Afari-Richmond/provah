@@ -16,6 +16,8 @@ import { getProjectsByStudent } from "@/lib/data/projects";
 import { getConnectionStatus, getConnectionCount } from "@/lib/data/connections";
 import { getBlockDirection } from "@/lib/data/blocks";
 import { getSkillEndorsements } from "@/lib/data/endorsements";
+import { isRecentlyOnline } from "@/lib/presence";
+import { timeAgo } from "@/lib/format";
 
 export default async function PublicProfilePage({
   params,
@@ -47,7 +49,15 @@ export default async function PublicProfilePage({
       <main id="main-content" className="mx-auto max-w-4xl px-6 py-10 sm:px-10">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex items-center gap-4">
-            <Avatar name={profile.name} seed={profile.id} imageUrl={profile.avatarUrl ?? undefined} size={80} />
+            <div className="relative shrink-0">
+              <Avatar name={profile.name} seed={profile.id} imageUrl={profile.avatarUrl ?? undefined} size={80} />
+              {isRecentlyOnline(profile.lastSeenAt) && (
+                <span
+                  aria-hidden="true"
+                  className="absolute bottom-1 right-1 h-4 w-4 rounded-full border-2 border-white bg-[var(--color-success)]"
+                />
+              )}
+            </div>
             <div>
               <Eyebrow>{profile.role === "student" ? "Student" : "Professional"}{profile.verified ? " · Verified" : ""}</Eyebrow>
               <h1 className="mt-2 font-(family-name:--font-unbounded) text-[28px] font-bold leading-tight text-[var(--color-ink)] sm:text-[36px]">
@@ -57,6 +67,13 @@ export default async function PublicProfilePage({
                 {profile.role === "student"
                   ? [profile.fieldOfStudy, profile.university].filter(Boolean).join(" · ")
                   : [profile.title, profile.company].filter(Boolean).join(" at ")}
+              </p>
+              <p className="mt-1 font-(family-name:--font-space-grotesk) text-xs text-black/40">
+                {isRecentlyOnline(profile.lastSeenAt)
+                  ? "Online now"
+                  : profile.lastSeenAt
+                    ? `Last seen ${timeAgo(profile.lastSeenAt)}`
+                    : null}
               </p>
               {profile.availabilityStatus && (
                 <div className="mt-2">

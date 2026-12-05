@@ -42,19 +42,21 @@ export function WaitlistPopup() {
     <div
       style={{
         position: "fixed",
-        insetInline: 0,
-        bottom: 0,
+        left: 16,
+        right: 16,
+        bottom: 16,
         zIndex: 50,
         display: "flex",
-        justifyContent: "center",
-        padding: 16,
+        justifyContent: "flex-start",
+        pointerEvents: "none",
       }}
     >
       <div
         style={{
           position: "relative",
+          pointerEvents: "auto",
           width: "100%",
-          maxWidth: 420,
+          maxWidth: 360,
           borderRadius: 20,
           border: "3px solid #161616",
           background: "#fff",
