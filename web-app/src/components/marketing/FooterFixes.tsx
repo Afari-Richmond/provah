@@ -2,8 +2,7 @@
 
 import { useEffect } from "react";
 
-const CREDIT_MARKER = "data-provah-footer-credit";
-const LEGAL_MARKER = "data-provah-footer-legal";
+const CONSOLIDATED_MARKER = "data-provah-footer-line";
 
 export function FooterFixes() {
   useEffect(() => {
@@ -32,45 +31,39 @@ export function FooterFixes() {
         }
       });
 
-      // Add the agency credit line right under the copyright line, once.
+      // The reference footer (beam-template.framer.website) keeps everything
+      // — legal links, copyright, agency credit — on a single centered line
+      // instead of stacking them. Rebuild the copyright paragraph in place
+      // to match: Privacy · Terms · <original copyright text> · credit.
       const nodes = Array.from(document.querySelectorAll("p")).filter(
         (p) => p.textContent?.includes("Built by students"),
       );
       for (const p of nodes) {
-        if (p.parentElement?.querySelector(`[${CREDIT_MARKER}]`)) continue;
-        const credit = document.createElement("p");
-        credit.setAttribute(CREDIT_MARKER, "true");
-        credit.style.cssText =
-          "font-family:'Space Grotesk', sans-serif;font-size:13px;line-height:22px;text-align:center;color:rgba(221,221,221,0.6);margin-top:4px;";
-        const link = document.createElement("a");
-        link.href = "https://www.designbalcony.com";
-        link.target = "_blank";
-        link.rel = "noopener noreferrer";
-        link.textContent = "Design Balcony";
-        link.style.textDecoration = "underline";
-        credit.append("Designed & powered by ", link);
-        p.insertAdjacentElement("afterend", credit);
-      }
+        if (p.hasAttribute(CONSOLIDATED_MARKER)) continue;
+        p.setAttribute(CONSOLIDATED_MARKER, "true");
 
-      // The footer never linked to Privacy/Terms — the only path to either
-      // page was starting the signup flow. Add a plain legal-links row
-      // right above the copyright line, once per footer instance.
-      for (const p of nodes) {
-        if (p.parentElement?.querySelector(`[${LEGAL_MARKER}]`)) continue;
-        const legal = document.createElement("p");
-        legal.setAttribute(LEGAL_MARKER, "true");
-        legal.style.cssText =
-          "font-family:'Space Grotesk', sans-serif;font-size:13px;line-height:22px;text-align:center;color:rgba(221,221,221,0.6);margin-bottom:4px;";
+        const copyrightText = p.textContent ?? "";
+        p.textContent = "";
+        p.style.textAlign = "center";
+
         const privacy = document.createElement("a");
         privacy.href = "/privacy";
         privacy.textContent = "Privacy";
         privacy.style.textDecoration = "underline";
+
         const terms = document.createElement("a");
         terms.href = "/terms";
         terms.textContent = "Terms";
         terms.style.textDecoration = "underline";
-        legal.append(privacy, " · ", terms);
-        p.insertAdjacentElement("beforebegin", legal);
+
+        const credit = document.createElement("a");
+        credit.href = "https://www.designbalcony.com";
+        credit.target = "_blank";
+        credit.rel = "noopener noreferrer";
+        credit.textContent = "Design Balcony";
+        credit.style.textDecoration = "underline";
+
+        p.append(privacy, " · ", terms, " · ", copyrightText, " · Designed by ", credit);
       }
     }
 

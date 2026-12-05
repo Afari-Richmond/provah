@@ -2,6 +2,7 @@ import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { WaitlistPopup } from "@/components/marketing/WaitlistPopup";
 import { FooterFixes } from "@/components/marketing/FooterFixes";
 import { ContrastFixes } from "@/components/marketing/ContrastFixes";
+import { PreFooterCta } from "@/components/marketing/PreFooterCta";
 
 export default function MarketingLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -22,6 +23,7 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
       <WaitlistPopup />
       <FooterFixes />
       <ContrastFixes />
+      <PreFooterCta />
     </>
   );
 }
