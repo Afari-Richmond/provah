@@ -145,7 +145,7 @@ export function TwoFactorSettings({ initialFactors }: { initialFactors: MfaFacto
       ) : (
         <>
           <p className="font-(family-name:--font-space-grotesk) text-sm text-black/60">
-            Add an extra layer of security — once enabled, logging in also requires a code from an
+            Add an extra layer of security. Once enabled, logging in also requires a code from an
             authenticator app.
           </p>
           <Button variant="primary" className="w-fit" onClick={startEnroll} loading={busy}>

@@ -48,7 +48,7 @@ export function PreFooterCta() {
       const section = document.createElement("section");
       section.setAttribute(MARKER, "true");
       section.style.cssText =
-        "background:#fff;padding:96px 32px;text-align:center;";
+        "background:#fff;padding:96px 32px;text-align:center;border-top:1px solid #E5E5E5;";
       section.innerHTML = `
         <span style="display:inline-flex;align-items:center;gap:10px;font-family:'Space Mono', monospace;font-size:13px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:#161616;">
           <span style="width:12px;height:12px;background:#FF7A30;flex-shrink:0;"></span>
@@ -65,7 +65,7 @@ export function PreFooterCta() {
         </h2>
         <p style="margin:24px auto 0;max-width:520px;font-family:'Space Grotesk', sans-serif;font-size:16px;line-height:1.6;color:rgba(22,18,22,0.6);">
           It takes minutes to submit, and every project is reviewed within days.
-          No fees, no gatekeeping — ever.
+          No fees, no gatekeeping, ever.
         </p>
         <a href="/projects/new" style="display:inline-flex;align-items:center;gap:8px;margin-top:32px;padding:16px 32px;border-radius:999px;border:3px solid #161216;background:#FFA800;color:#161216;box-shadow:6px 6px 0 #161216;text-decoration:none;font-family:'Space Mono', monospace;font-weight:700;font-size:14px;text-transform:uppercase;letter-spacing:0.03em;">
           Submit your project

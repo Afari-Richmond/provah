@@ -132,7 +132,7 @@ export function NotificationsDropdown({
           <div className="max-h-[22rem] overflow-y-auto">
             {notifications.length === 0 ? (
               <p className="px-4 py-8 text-center font-(family-name:--font-space-grotesk) text-sm text-black/40">
-                Nothing yet — we&apos;ll let you know when something happens.
+                Nothing yet. We&apos;ll let you know when something happens.
               </p>
             ) : (
               notifications.map((n) => (

@@ -145,7 +145,7 @@ export function UsersClient({
         {visible.length === 0 && (
           <Card className="p-8 text-center" shadow="dark">
             <p className="font-(family-name:--font-space-grotesk) text-sm text-black/50">
-              No users match this filter — try &quot;All&quot;.
+              No users match this filter. Try &quot;All&quot;.
             </p>
           </Card>
         )}

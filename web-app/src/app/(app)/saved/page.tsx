@@ -25,7 +25,7 @@ export default async function SavedPage() {
         {saved.length === 0 ? (
           <div className="pv-border mt-8 rounded-2xl bg-[var(--color-surface)] p-10 text-center">
             <p className="font-(family-name:--font-space-grotesk) text-sm text-black/50">
-              Nothing saved yet — browse Discover and tap &quot;Save for later&quot; on a project.
+              Nothing saved yet. Browse Discover and tap &quot;Save for later&quot; on a project.
             </p>
           </div>
         ) : (

@@ -94,7 +94,7 @@ export default async function SearchPage({
 
         {q && totalResults === 0 && (
           <p className="mt-10 text-center font-(family-name:--font-space-grotesk) text-sm text-black/40">
-            Nothing matches that search yet — try a different term, or browse Discover instead.
+            Nothing matches that search yet. Try a different term, or browse Discover instead.
           </p>
         )}
       </main>

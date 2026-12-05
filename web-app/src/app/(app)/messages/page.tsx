@@ -25,7 +25,7 @@ export default async function MessagesPage() {
           <p className="font-(family-name:--font-space-grotesk) text-sm text-black/40">
             {conversations.length > 0
               ? "Select a conversation to start chatting."
-              : "No conversations yet — reach out to someone building on Provah."}
+              : "No conversations yet. Reach out to someone building on Provah."}
           </p>
           <NewConversationButton className="pv-border pv-shadow-sm flex items-center gap-2 rounded-full bg-[var(--color-accent)] px-5 py-2.5 font-(family-name:--font-space-mono) text-xs font-bold uppercase tracking-[0.03em] text-[var(--color-ink)]">
             + Start a conversation

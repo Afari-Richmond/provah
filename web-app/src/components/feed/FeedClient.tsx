@@ -210,7 +210,7 @@ export function FeedClient({
           posts.map((post) => <PostCard key={post.id} post={post} viewer={viewer} />)
         ) : (
           <p className="mt-10 text-center font-(family-name:--font-space-grotesk) text-sm text-black/40">
-            No posts yet — be the first to share something.
+            No posts yet. Be the first to share something.
           </p>
         )}
       </div>

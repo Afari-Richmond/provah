@@ -37,7 +37,7 @@ export default async function NotificationsPage() {
         <div className="mt-8 flex flex-col gap-3">
           {notifications.length === 0 ? (
             <p className="font-(family-name:--font-space-grotesk) text-sm text-black/50">
-              Nothing here yet — new messages, connection requests, and project updates
+              Nothing here yet. New messages, connection requests, and project updates
               will show up in this list.
             </p>
           ) : (

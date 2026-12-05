@@ -13,7 +13,7 @@ export function ConversationList({ conversations }: { conversations: Conversatio
   if (conversations.length === 0) {
     return (
       <p className="px-4 py-6 font-(family-name:--font-space-grotesk) text-sm text-black/40">
-        No conversations yet — reach out to someone building on Provah.
+        No conversations yet. Reach out to someone building on Provah.
       </p>
     );
   }

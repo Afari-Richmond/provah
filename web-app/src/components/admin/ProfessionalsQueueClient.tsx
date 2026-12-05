@@ -32,7 +32,7 @@ export function ProfessionalsQueueClient({ initialQueue }: { initialQueue: Admin
       {queue.length === 0 && (
         <Card className="p-8 text-center" shadow="dark">
           <p className="font-(family-name:--font-space-grotesk) text-sm text-black/50">
-            No pending professionals — nice work staying on top of it.
+            No pending professionals. Nice work staying on top of it.
           </p>
         </Card>
       )}

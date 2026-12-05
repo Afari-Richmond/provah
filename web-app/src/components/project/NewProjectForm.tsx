@@ -253,7 +253,7 @@ export function NewProjectForm({ userId }: { userId: string }) {
             />
             <TextAreaField
               label="Long description"
-              hint="Optional — go deeper: approach, architecture, challenges, results"
+              hint="Optional, go deeper: approach, architecture, challenges, results"
               placeholder="Add more detail for readers who want the full story..."
               value={form.longDescription}
               onChange={(e) => update("longDescription", e.target.value)}

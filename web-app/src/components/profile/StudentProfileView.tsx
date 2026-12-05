@@ -124,7 +124,7 @@ export function StudentProfileView({
       {myProjects.length === 0 ? (
         <div className="pv-border mt-6 flex flex-col items-center gap-3 rounded-2xl bg-[var(--color-surface)] p-10 text-center">
           <p className="font-(family-name:--font-space-grotesk) text-sm text-black/50">
-            You haven&apos;t submitted a project yet — share what you built and get discovered.
+            You haven&apos;t submitted a project yet. Share what you built and get discovered.
           </p>
           <Link href="/projects/new">
             <Button variant="primary">Submit your first project</Button>

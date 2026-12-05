@@ -166,7 +166,7 @@ export function EditProjectForm({ project }: { project: Project }) {
         <TextAreaField label="Your solution" value={solution} onChange={(e) => setSolution(e.target.value)} />
         <TextAreaField
           label="Long description"
-          hint="Optional — go deeper: approach, architecture, challenges, results"
+          hint="Optional, go deeper: approach, architecture, challenges, results"
           value={longDescription}
           onChange={(e) => setLongDescription(e.target.value)}
         />
