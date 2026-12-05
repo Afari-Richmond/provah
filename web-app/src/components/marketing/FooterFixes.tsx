@@ -46,24 +46,26 @@ export function FooterFixes() {
         p.textContent = "";
         p.style.textAlign = "center";
 
+        const linkStyle = "text-decoration:underline;color:#FF7A30;";
+
         const privacy = document.createElement("a");
         privacy.href = "/privacy";
         privacy.textContent = "Privacy";
-        privacy.style.textDecoration = "underline";
+        privacy.style.cssText = linkStyle;
 
         const terms = document.createElement("a");
         terms.href = "/terms";
         terms.textContent = "Terms";
-        terms.style.textDecoration = "underline";
+        terms.style.cssText = linkStyle;
 
         const credit = document.createElement("a");
         credit.href = "https://www.designbalcony.com";
         credit.target = "_blank";
         credit.rel = "noopener noreferrer";
         credit.textContent = "Design Balcony";
-        credit.style.textDecoration = "underline";
+        credit.style.cssText = linkStyle;
 
-        p.append(privacy, " · ", terms, " · ", copyrightText, " · Designed by ", credit);
+        p.append(privacy, " · ", terms, " · ", copyrightText, " · Designed & powered by ", credit);
       }
     }
 
