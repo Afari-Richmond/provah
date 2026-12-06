@@ -97,6 +97,36 @@ async function withCounts(supabase: Awaited<ReturnType<typeof createClient>>, ro
   );
 }
 
+/**
+ * Field counts and the university list for the Discover/Showcase filter
+ * sidebar, computed across *every* published project — not just the one
+ * paginated page a ShowcaseClient instance happens to have loaded. Without
+ * this, a university or field whose only projects live past the first page
+ * wouldn't appear in the filters until a visitor manually clicked "load
+ * more" far enough to reach them.
+ */
+export async function getProjectFilterFacets(): Promise<{
+  fieldCounts: Record<string, number>;
+  universities: string[];
+}> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("projects")
+    .select("field, university")
+    .eq("status", "published");
+
+  if (error || !data) return { fieldCounts: {}, universities: [] };
+
+  const fieldCounts: Record<string, number> = {};
+  const universitySet = new Set<string>();
+  for (const row of data) {
+    if (row.field) fieldCounts[row.field] = (fieldCounts[row.field] ?? 0) + 1;
+    if (row.university) universitySet.add(row.university);
+  }
+
+  return { fieldCounts, universities: Array.from(universitySet).sort() };
+}
+
 export async function getPublishedProjects(opts?: { limit?: number; offset?: number }): Promise<Project[]> {
   const supabase = await createClient();
   let query = supabase

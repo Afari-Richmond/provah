@@ -64,11 +64,17 @@ export function ShowcaseClient({
   initialField,
   basePath = "/showcase",
   hasMore = false,
+  allFieldCounts,
+  allUniversities,
 }: {
   projects: Project[];
   initialField: ProjectField | null;
   basePath?: string;
   hasMore?: boolean;
+  /** Counts/universities across every published project, not just this page
+   * — falls back to counting only the loaded page when omitted. */
+  allFieldCounts?: Record<string, number>;
+  allUniversities?: string[];
 }) {
   const [allProjects, setAllProjects] = useState(projects);
   const [canLoadMore, setCanLoadMore] = useState(hasMore);
@@ -93,15 +99,20 @@ export function ShowcaseClient({
   const counts = useMemo(() => {
     const m = new Map<ProjectField, number>();
     for (const f of FIELDS) m.set(f, 0);
-    for (const p of allProjects) m.set(p.field, (m.get(p.field) ?? 0) + 1);
+    if (allFieldCounts) {
+      for (const f of FIELDS) m.set(f, allFieldCounts[f] ?? 0);
+    } else {
+      for (const p of allProjects) m.set(p.field, (m.get(p.field) ?? 0) + 1);
+    }
     return m;
-  }, [allProjects]);
+  }, [allProjects, allFieldCounts]);
 
   const universities = useMemo(() => {
+    if (allUniversities) return allUniversities;
     const set = new Set<string>();
     for (const p of allProjects) if (p.university) set.add(p.university);
     return [...set].sort();
-  }, [allProjects]);
+  }, [allProjects, allUniversities]);
 
   const tools = useMemo(() => {
     const m = new Map<string, number>();

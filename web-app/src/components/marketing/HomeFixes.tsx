@@ -72,6 +72,94 @@ export function HomeFixes() {
     };
   }, [router]);
 
+  useEffect(() => {
+    // "Join Waitlist" is a Framer component instance — its text lives inside
+    // the compiled Framer JS bundle, not this page's exported HTML, so it
+    // can't be edited at the source. Patch it in the DOM instead, same as
+    // every other Framer-hydration-reconciled fix on this page.
+    const TEXT_REPLACEMENTS: Record<string, string> = {
+      "Join Waitlist": "Free Collaboration",
+      "No fees. No gatekeeping.": "Trusted by students and professionals",
+      "professionals choose": "professionals and students choose",
+      "Why professionals choose Provah": "Why professionals and students choose Provah",
+      "The stuff that matters once you've found a project worth watching.":
+        "The stuff that matters once you've found a project worth watching, or a professional worth meeting.",
+      "Reach out on your time": "Direct messages, no middleman",
+      "Message a student directly whenever a project catches your eye. No scheduling, no middleman.":
+        "Professionals message students directly the moment a project catches their eye. Students hear from real industry people, not recruiters.",
+      "Platform fees for students": "Projects expected",
+    };
+
+    function run() {
+      document.querySelectorAll("p, div, span, h1, h2, h3").forEach((el) => {
+        if (el.children.length > 0) return;
+        const replacement = TEXT_REPLACEMENTS[el.textContent?.trim() ?? ""];
+        if (replacement) el.textContent = replacement;
+      });
+
+      // The stat's value renders as an animated ring-shaped counter graphic,
+      // not text, so there's no "0" to replace with a replacement string.
+      // All four stats share the same component class, so scope the swap to
+      // just this one card (found via its now-renamed label) instead of
+      // targeting the class globally.
+      const label = Array.from(document.querySelectorAll("p")).find(
+        (p) => p.children.length === 0 && p.textContent?.trim() === "Projects expected",
+      );
+      const card = label?.parentElement?.parentElement;
+      const ring = card?.querySelector<HTMLElement>(".framer-944e5j-container");
+      if (ring && ring.dataset.provahStatFixed !== "true") {
+        ring.dataset.provahStatFixed = "true";
+        ring.style.display = "flex";
+        ring.style.alignItems = "center";
+        Array.from(ring.children).forEach((child) => {
+          (child as HTMLElement).style.display = "none";
+        });
+        const value = document.createElement("span");
+        value.textContent = "1K+";
+        value.style.cssText =
+          "font-family:'Unbounded', sans-serif;font-weight:700;font-size:40px;color:#FF7A30;line-height:1;";
+        ring.appendChild(value);
+      }
+
+      // The hero's avatar stack used generic initials ("AI", "MJ", "SO") —
+      // swap the first three circles for real partner-university crests.
+      const UNIVERSITY_LOGOS: Record<string, string> = {
+        AI: "/images/universities/knust.jpg",
+        MJ: "/images/universities/ashesi.png",
+        SO: "/images/universities/ug.png",
+      };
+      document.querySelectorAll<HTMLElement>("p").forEach((p) => {
+        if (p.children.length > 0) return;
+        const initials = p.textContent?.trim() ?? "";
+        const logo = UNIVERSITY_LOGOS[initials];
+        if (!logo) return;
+        const circle = p.parentElement?.parentElement;
+        if (!circle || circle.dataset.provahLogoFixed === "true") return;
+        if (getComputedStyle(circle).borderRadius !== "30px") return;
+        circle.dataset.provahLogoFixed = "true";
+        circle.style.backgroundImage = `url('${logo}')`;
+        circle.style.backgroundSize = "cover";
+        circle.style.backgroundPosition = "center";
+        circle.style.backgroundColor = "#fff";
+        p.style.visibility = "hidden";
+      });
+      // The trailing "+" badge represents the remaining partner schools
+      // (UCC, UDS, ATU) that don't fit in the visible stack.
+      const plus = Array.from(document.querySelectorAll("p")).find(
+        (p) => p.children.length === 0 && p.textContent?.trim() === "+",
+      );
+      if (plus && plus.dataset.provahPlusFixed !== "true") {
+        plus.dataset.provahPlusFixed = "true";
+        plus.textContent = "+3";
+      }
+    }
+
+    run();
+    const observer = new MutationObserver(run);
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <style>{`
       .framer-24ono9-container,
@@ -146,16 +234,32 @@ export function HomeFixes() {
         background-position: center !important;
       }
       .framer-13os3z3-container,
+      .framer-1lgttf6-container,
+      .framer-kxp0nb-container {
+        /* This wrapper is the same exact box as the rounded white/colored
+           card sitting inside it. With the stock photo removed it no
+           longer fills that box, so its own square corners peeked out past
+           the card's rounded ones — clip it to match. */
+        border-radius: 20px !important;
+        overflow: hidden !important;
+      }
+      .framer-13os3z3-container {
+        background-color: #6C4CE0 !important;
+      }
       .framer-13os3z3-container [data-framer-background-image-wrapper] {
         background-color: #6C4CE0 !important;
         background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%2210%22/%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%226%22/%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%222%22/%3E%3C/svg%3E") !important;
       }
-      .framer-1lgttf6-container,
+      .framer-1lgttf6-container {
+        background-color: #FF7A30 !important;
+      }
       .framer-1lgttf6-container [data-framer-background-image-wrapper] {
         background-color: #FF7A30 !important;
         background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20width%3D%2220%22%20height%3D%225%22%20x%3D%222%22%20y%3D%223%22%20rx%3D%221%22/%3E%3Cpath%20d%3D%22M4%208v11a2%202%200%200%200%202%202h12a2%202%200%200%200%202-2V8%22/%3E%3Cpath%20d%3D%22M10%2012h4%22/%3E%3C/svg%3E") !important;
       }
-      .framer-kxp0nb-container,
+      .framer-kxp0nb-container {
+        background-color: #161221 !important;
+      }
       .framer-kxp0nb-container [data-framer-background-image-wrapper] {
         background-color: #161221 !important;
         background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%2210%22/%3E%3Cpath%20d%3D%22m16.24%207.76-1.804%205.411a2%202%200%200%201-1.265%201.265L7.76%2016.24l1.804-5.411a2%202%200%200%201%201.265-1.265z%22/%3E%3C/svg%3E") !important;

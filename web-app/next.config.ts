@@ -8,9 +8,7 @@ const nextConfig: NextConfig = {
       // adapted from — these pages were never exported, only the route
       // manifest baked into the Framer JS bundle still points at them.
       { source: "/tracks", destination: "/categories", permanent: true },
-      { source: "/tracks/coding", destination: "/categories/engineering", permanent: true },
-      { source: "/tracks/chemistry", destination: "/categories/health", permanent: true },
-      { source: "/tracks/french", destination: "/categories/fintech", permanent: true },
+      { source: "/tracks/:path*", destination: "/categories", permanent: true },
       { source: "/pricing", destination: "/about", permanent: true },
     ];
   },

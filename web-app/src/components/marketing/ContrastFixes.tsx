@@ -54,6 +54,60 @@ function fixMisplacedTrackCount() {
 }
 
 /**
+ * The plan-comparison table on the About page was adapted from a tutoring
+ * template and still carries that business's concepts (class schedules,
+ * "tracks", end-of-term showcases) instead of Provah's actual features.
+ * Relabel it to match the student/professional/mentor cards directly above
+ * it, and fix the one row (submission limits) whose VALUES, not just its
+ * label, only made sense for a class-tracks product.
+ */
+function fixComparisonTableContent() {
+  const HEADER_COLUMN_TEXT: Record<string, string> = {
+    "Multi-Track": "Professionals",
+  };
+  const ROW_LABELS: Record<string, string> = {
+    "Tracks included": "Can submit your own projects",
+    "Live classes per week": "Can browse & search freely",
+    "Class recordings": "Full write-up, media & links",
+    "End-of-term showcase spot": "Direct messaging",
+  };
+  // [student, professional, mentor] — only the row above actually needed
+  // different values; everything else already matched its new label.
+  const ROW_VALUES: Record<string, [string, string, string]> = {
+    "Can submit your own projects": ["✓", "—", "—"],
+    "Can browse & search freely": ["✓", "✓", "✓"],
+  };
+
+  document.querySelectorAll('[data-framer-name="Feature Row"]').forEach((row) => {
+    const cells = Array.from(row.querySelectorAll("p"));
+    const original = cells[0]?.textContent?.trim() ?? "";
+    // The header row reuses this same row component, with column names
+    // ("Students", "Multi-Track", ...) in place of ✓/— values — detect it
+    // that way instead of by its (shared-with-row-1) label text, and only
+    // rename its column headers, not swap in a feature-row label.
+    const isHeaderRow = /^[a-z]/i.test(cells[1]?.textContent?.trim() ?? "");
+    if (isHeaderRow) {
+      cells.slice(1, 4).forEach((cell) => {
+        const text = cell.textContent?.trim() ?? "";
+        if (HEADER_COLUMN_TEXT[text]) cell.textContent = HEADER_COLUMN_TEXT[text];
+      });
+      if (original === "Tracks included") cells[0].textContent = "Features";
+      return;
+    }
+
+    const newLabel = ROW_LABELS[original];
+    if (!newLabel) return;
+    cells[0].textContent = newLabel;
+    const values = ROW_VALUES[newLabel];
+    if (values) {
+      cells.slice(1, 4).forEach((cell, i) => {
+        if (values[i]) cell.textContent = values[i];
+      });
+    }
+  });
+}
+
+/**
  * The "Pick a field" card headings share a text-layer class (.framer-1fjwiqi)
  * whose `white-space: pre` never lets long headings like "Solve real
  * financial problems" wrap, so they run past the card's edge. A stylesheet
@@ -87,6 +141,7 @@ export function ContrastFixes() {
     function run() {
       fixInvisibleCheckmarks();
       fixMisplacedTrackCount();
+      fixComparisonTableContent();
       fixOverflowingCardHeadings();
     }
 

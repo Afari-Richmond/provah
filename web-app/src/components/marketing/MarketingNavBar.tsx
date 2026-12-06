@@ -10,6 +10,7 @@ const NAV_LINKS = [
   { href: "/showcase", label: "DISCOVER" },
   { href: "/categories", label: "CATEGORIES" },
   { href: "/how-it-works", label: "HOW IT WORKS" },
+  { href: "/features", label: "FEATURES" },
   { href: "/about", label: "ABOUT" },
 ];
 

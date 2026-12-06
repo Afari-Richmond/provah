@@ -1,7 +1,11 @@
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { ShowcaseClient } from "@/components/marketing/showcase/ShowcaseClient";
-import { getPublishedProjects, PUBLISHED_PROJECTS_PAGE_SIZE } from "@/lib/data/projects";
+import {
+  getPublishedProjects,
+  getProjectFilterFacets,
+  PUBLISHED_PROJECTS_PAGE_SIZE,
+} from "@/lib/data/projects";
 import { getCurrentProfile } from "@/lib/auth";
 import type { ProjectField } from "@/lib/types";
 import { PROJECT_FIELDS } from "@/lib/fields";
@@ -24,7 +28,10 @@ export default async function ShowcasePage({
   if (viewer) redirect(field ? `/discover?field=${encodeURIComponent(field)}` : "/discover");
 
   const initialField = VALID_FIELDS.includes(field as ProjectField) ? (field as ProjectField) : null;
-  const projects = await getPublishedProjects({ limit: PUBLISHED_PROJECTS_PAGE_SIZE });
+  const [projects, facets] = await Promise.all([
+    getPublishedProjects({ limit: PUBLISHED_PROJECTS_PAGE_SIZE }),
+    getProjectFilterFacets(),
+  ]);
 
   return (
     <div style={{ background: "#fff", minHeight: "100vh" }}>
@@ -76,6 +83,8 @@ export default async function ShowcasePage({
         projects={projects}
         initialField={initialField}
         hasMore={projects.length === PUBLISHED_PROJECTS_PAGE_SIZE}
+        allFieldCounts={facets.fieldCounts}
+        allUniversities={facets.universities}
       />
     </div>
   );

@@ -38,7 +38,7 @@ export async function updateSession(request: NextRequest) {
   const hostname = request.nextUrl.hostname;
   const isMarketingRoute =
     pathname === "/" ||
-    ["/about", "/categories", "/showcase", "/how-it-works", "/terms", "/privacy"].some(
+    ["/about", "/categories", "/showcase", "/how-it-works", "/features", "/terms", "/privacy"].some(
       (p) => pathname === p || pathname.startsWith(`${p}/`),
     );
 

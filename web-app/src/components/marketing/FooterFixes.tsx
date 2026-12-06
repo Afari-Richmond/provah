@@ -65,7 +65,7 @@ export function FooterFixes() {
         credit.textContent = "Design Balcony";
         credit.style.cssText = linkStyle;
 
-        p.append(privacy, " · ", terms, " · ", copyrightText, " · Designed & powered by ", credit);
+        p.append(privacy, " · ", terms, " · ", copyrightText, " · Designed by ", credit);
       }
     }
 
