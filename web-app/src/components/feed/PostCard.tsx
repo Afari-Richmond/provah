@@ -202,14 +202,14 @@ export function PostCard({ post, viewer }: { post: Post; viewer: Profile }) {
             liked ? "text-[var(--color-accent)]" : "text-black/50"
           }`}
         >
-          <StarIcon filled={liked} /> {likeCount > 0 ? likeCount : ""} Like
+          <StarIcon filled={liked} /> {likeCount > 0 ? likeCount : ""} Like{likeCount === 1 ? "" : "s"}
         </button>
         <button
           type="button"
           onClick={() => setShowComments((v) => !v)}
           className="flex items-center gap-1.5 font-(family-name:--font-space-mono) text-xs font-bold uppercase tracking-[0.03em] text-black/50"
         >
-          <CommentIcon /> {comments.length > 0 ? comments.length : ""} Comment
+          <CommentIcon /> {comments.length > 0 ? comments.length : ""} Comment{comments.length === 1 ? "" : "s"}
         </button>
       </div>
 

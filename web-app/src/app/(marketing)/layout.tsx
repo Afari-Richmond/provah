@@ -3,6 +3,7 @@ import { WaitlistPopup } from "@/components/marketing/WaitlistPopup";
 import { FooterFixes } from "@/components/marketing/FooterFixes";
 import { ContrastFixes } from "@/components/marketing/ContrastFixes";
 import { PreFooterCta } from "@/components/marketing/PreFooterCta";
+import { FramerCrashRecovery } from "@/components/marketing/FramerCrashRecovery";
 
 export default function MarketingLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -24,6 +25,7 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
       <FooterFixes />
       <ContrastFixes />
       <PreFooterCta />
+      <FramerCrashRecovery />
     </>
   );
 }

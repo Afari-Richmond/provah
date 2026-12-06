@@ -2,14 +2,14 @@ const steps = ["Basics", "Problem & solution", "Tech & team", "Docs & links", "R
 
 export function StepIndicator({ current }: { current: number }) {
   return (
-    <div className="flex items-center">
+    <div className="flex w-full items-center">
       {steps.map((label, i) => {
         const index = i + 1;
         const state =
           index < current ? "done" : index === current ? "active" : "upcoming";
         return (
-          <div key={label} className="flex items-center">
-            <div className="flex flex-col items-center gap-2">
+          <div key={label} className={`flex items-center ${index < steps.length ? "flex-1" : ""}`}>
+            <div className="flex flex-shrink-0 flex-col items-center gap-2">
               <div
                 className={`pv-border flex h-9 w-9 items-center justify-center rounded-full font-(family-name:--font-space-mono) text-xs font-bold ${
                   state === "upcoming"
@@ -29,7 +29,7 @@ export function StepIndicator({ current }: { current: number }) {
             </div>
             {index < steps.length && (
               <div
-                className={`mb-6 h-[3px] w-6 sm:w-14 ${
+                className={`mb-6 h-[3px] min-w-6 flex-1 ${
                   index < current ? "bg-[var(--color-primary)]" : "bg-black/10"
                 }`}
               />

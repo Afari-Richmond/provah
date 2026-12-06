@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useState, useTransition } from "react";
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Avatar } from "@/components/ui/Avatar";
@@ -69,6 +70,7 @@ export function ProjectDetailView({
       try {
         await startConversation(project.id);
       } catch (err) {
+        unstable_rethrow(err);
         showErrorPopup("Couldn't start conversation", err instanceof Error ? err.message : undefined);
       }
     });

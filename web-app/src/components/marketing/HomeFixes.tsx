@@ -90,12 +90,69 @@ export function HomeFixes() {
       "Platform fees for students": "Projects expected",
     };
 
+    // The circular "Pros welcome" stamp and the hero ribbon that should read
+    // "Free Collaboration" both trace back to the same Framer badge
+    // component, defaulting to the same placeholder copy ("Join Waitlist")
+    // until each instance's own override text is applied. On some loads
+    // Framer's hydration fails to apply the circular stamp's override in
+    // time (sometimes on the very first synchronous run, before the
+    // override even lands), so this pass catches literal "Join Waitlist"
+    // there and wrongly stamps it with the ribbon's replacement text.
+    // Rather than just skip it once, actively correct it every pass, since
+    // the bad text can already be baked in by the time this runs.
+    //
+    // Identified geometrically (a roughly square box whose border-radius is
+    // at least half its width — i.e. rendered fully round) rather than by
+    // container class: this component's class hashes turned out to be
+    // reused by an unrelated, zero-size leftover nav fragment elsewhere in
+    // the page, so matching by class name alone was matching the wrong
+    // element. Scoped to the hero header region so it can't touch some
+    // other circular element (an avatar, say) elsewhere on the page.
+    function isHeroCircleBadge(el: Element, maxDepth = 6): boolean {
+      let node: Element | null = el;
+      let inHeroHeader = false;
+      let isCircle = false;
+      for (let i = 0; i < maxDepth && node; i++) {
+        if (node.getAttribute?.("data-framer-name") === "Hero Header") inHeroHeader = true;
+        if (!isCircle) {
+          const rect = node.getBoundingClientRect();
+          if (rect.width > 40 && Math.abs(rect.width - rect.height) < 4) {
+            const radius = parseFloat(getComputedStyle(node).borderRadius);
+            if (!Number.isNaN(radius) && radius >= rect.width / 2 - 2) isCircle = true;
+          }
+        }
+        node = node.parentElement;
+      }
+      return inHeroHeader && isCircle;
+    }
+
     function run() {
       document.querySelectorAll("p, div, span, h1, h2, h3").forEach((el) => {
         if (el.children.length > 0) return;
-        const replacement = TEXT_REPLACEMENTS[el.textContent?.trim() ?? ""];
+        const text = el.textContent?.trim() ?? "";
+        if (isHeroCircleBadge(el)) {
+          if (text !== "Pros welcome") el.textContent = "Pros welcome";
+          return;
+        }
+        const replacement = TEXT_REPLACEMENTS[text];
         if (replacement) el.textContent = replacement;
       });
+
+      // Same instability can also leave BOTH hero ribbons showing their
+      // shared default copy ("Student-built") instead of one of them having
+      // been overridden to "Free Collaboration" — i.e. the override above
+      // never even saw the literal "Join Waitlist" text to replace. Detect
+      // that structurally: if two visible ribbons share the placeholder
+      // text, the lower one (by rendered position) is the one meant to read
+      // "Free Collaboration".
+      const ribbons = Array.from(document.querySelectorAll<HTMLElement>("p.framer-text"))
+        .filter((p) => p.textContent?.trim() === "★ Student-built" && p.getClientRects().length > 0);
+      if (ribbons.length > 1) {
+        const lowest = ribbons.sort(
+          (a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top,
+        )[ribbons.length - 1];
+        lowest.textContent = "Free Collaboration";
+      }
 
       // The stat's value renders as an animated ring-shaped counter graphic,
       // not text, so there's no "0" to replace with a replacement string.
