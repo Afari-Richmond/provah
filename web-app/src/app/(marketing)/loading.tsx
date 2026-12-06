@@ -1,5 +1,5 @@
-import { FullScreenLoadingOverlay } from "@/components/ui/Spinner";
+import { MarketingLoadingOverlay } from "@/components/marketing/MarketingLoadingOverlay";
 
 export default function Loading() {
-  return <FullScreenLoadingOverlay />;
+  return <MarketingLoadingOverlay />;
 }
