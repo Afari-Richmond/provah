@@ -1,12 +1,15 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { Avatar } from "@/components/ui/Avatar";
 import { Card } from "@/components/ui/Card";
+import { EmojiPicker } from "@/components/ui/EmojiPicker";
+import { Spinner } from "@/components/ui/Spinner";
 import { toggleLike, addComment, deletePost } from "@/lib/actions/feed";
 import { showErrorPopup } from "@/lib/popup";
 import { createClient } from "@/lib/supabase/client";
+import { uploadToBucket } from "@/lib/uploads";
 import { FIELD_COLORS } from "@/lib/fields";
 import type { Post, Profile } from "@/lib/types";
 import type { Database } from "@/lib/supabase/database.types";
@@ -31,9 +34,12 @@ export function PostCard({ post, viewer }: { post: Post; viewer: Profile }) {
   const [likeCount, setLikeCount] = useState(post.likeCount);
   const [comments, setComments] = useState(post.comments);
   const [commentDraft, setCommentDraft] = useState("");
+  const [commentImageUrl, setCommentImageUrl] = useState<string | null>(null);
+  const [uploadingCommentImage, setUploadingCommentImage] = useState(false);
   const [showComments, setShowComments] = useState(post.comments.length > 0);
   const [isPending, startTransition] = useTransition();
   const [removed, setRemoved] = useState(false);
+  const commentFileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const supabase = createClient();
@@ -79,6 +85,7 @@ export function PostCard({ post, viewer }: { post: Post; viewer: Profile }) {
                     authorName: author?.name ?? "Unknown",
                     authorAvatar: author?.avatar_url,
                     body: row.body,
+                    imageUrl: row.image_url,
                     createdAt: row.created_at,
                   },
                 ],
@@ -107,7 +114,7 @@ export function PostCard({ post, viewer }: { post: Post; viewer: Profile }) {
   }
 
   function submitComment() {
-    if (!commentDraft.trim()) return;
+    if (!commentDraft.trim() && !commentImageUrl) return;
     const tempId = `optimistic-${Date.now()}`;
     const optimistic = {
       id: tempId,
@@ -115,19 +122,37 @@ export function PostCard({ post, viewer }: { post: Post; viewer: Profile }) {
       authorName: viewer.name,
       authorAvatar: viewer.avatarUrl,
       body: commentDraft.trim(),
+      imageUrl: commentImageUrl,
       createdAt: new Date().toISOString(),
     };
     setComments((c) => [...c, optimistic]);
     const body = commentDraft;
+    const imageUrl = commentImageUrl;
     setCommentDraft("");
+    setCommentImageUrl(null);
     startTransition(async () => {
       try {
-        await addComment(post.id, body);
+        await addComment(post.id, body, imageUrl ?? undefined);
       } catch (err) {
         setComments((c) => c.filter((comment) => comment.id !== tempId));
         showErrorPopup("Couldn't post comment", err instanceof Error ? err.message : undefined);
       }
     });
+  }
+
+  async function handleCommentImageChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setUploadingCommentImage(true);
+    try {
+      const url = await uploadToBucket("project-media", viewer.id, file);
+      setCommentImageUrl(url);
+    } catch (err) {
+      showErrorPopup("Couldn't upload image", err instanceof Error ? err.message : undefined);
+    } finally {
+      setUploadingCommentImage(false);
+    }
   }
 
   function handleDelete() {
@@ -218,15 +243,40 @@ export function PostCard({ post, viewer }: { post: Post; viewer: Profile }) {
           {comments.map((c) => (
             <div key={c.id} className="flex items-start gap-2">
               <Avatar name={c.authorName} seed={c.authorId} imageUrl={c.authorAvatar ?? undefined} size={32} />
-              <div className="rounded-2xl bg-[var(--color-surface)] px-3 py-2">
+              <div className="flex flex-col gap-1.5 rounded-2xl bg-[var(--color-surface)] px-3 py-2">
                 <div className="font-(family-name:--font-space-grotesk) text-xs font-semibold text-[var(--color-ink)]">
                   {c.authorName}
                 </div>
-                <div className="font-(family-name:--font-space-grotesk) text-sm text-black/70">{c.body}</div>
+                {c.body && (
+                  <div className="font-(family-name:--font-space-grotesk) text-sm text-black/70">{c.body}</div>
+                )}
+                {c.imageUrl && (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img src={c.imageUrl} alt="" className="max-h-48 max-w-full rounded-xl object-cover" />
+                )}
               </div>
             </div>
           ))}
-          <div className="flex items-center gap-2">
+          {commentImageUrl && (
+            <div className="relative ml-10 w-fit">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={commentImageUrl} alt="" className="max-h-32 rounded-xl object-cover" />
+              <button
+                type="button"
+                onClick={() => setCommentImageUrl(null)}
+                className="pv-border absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-white text-xs font-bold"
+              >
+                ✕
+              </button>
+            </div>
+          )}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              submitComment();
+            }}
+            className="flex items-center gap-2"
+          >
             <Avatar name={viewer.name} seed={viewer.id} imageUrl={viewer.avatarUrl ?? undefined} size={32} />
             <input
               value={commentDraft}
@@ -240,7 +290,32 @@ export function PostCard({ post, viewer }: { post: Post; viewer: Profile }) {
               placeholder="Write a comment..."
               className="flex-1 rounded-full border-2 border-[var(--color-ink)]/15 bg-white px-4 py-2 font-(family-name:--font-space-grotesk) text-base outline-none placeholder:text-black/30 focus:border-[var(--color-primary)]"
             />
-          </div>
+            <button
+              type="button"
+              onClick={() => commentFileRef.current?.click()}
+              disabled={uploadingCommentImage}
+              aria-label="Add a photo"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-lg hover:bg-black/5 disabled:opacity-50"
+            >
+              {uploadingCommentImage ? <Spinner size={16} /> : "📷"}
+            </button>
+            <input
+              ref={commentFileRef}
+              type="file"
+              accept="image/*"
+              onChange={handleCommentImageChange}
+              className="hidden"
+            />
+            <EmojiPicker onSelect={(emoji) => setCommentDraft((d) => `${d}${emoji}`)} />
+            <button
+              type="submit"
+              disabled={!commentDraft.trim() && !commentImageUrl}
+              className="pv-border flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-accent)] font-bold text-[var(--color-ink)] disabled:opacity-40"
+              aria-label="Send comment"
+            >
+              →
+            </button>
+          </form>
         </div>
       )}
     </Card>

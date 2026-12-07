@@ -108,30 +108,54 @@ export function HomeFixes() {
     // the page, so matching by class name alone was matching the wrong
     // element. Scoped to the hero header region so it can't touch some
     // other circular element (an avatar, say) elsewhere on the page.
-    function isHeroCircleBadge(el: Element, maxDepth = 6): boolean {
+    function findHeroCircle(el: Element, maxDepth = 20): HTMLElement | null {
+      // "Hero Header" has shown up at inconsistent depths across reloads (on
+      // one load the nearest named ancestor within a shallow scan was
+      // "Main Wrapper" instead), so don't gate on finding it at all — a
+      // badge-sized perfect circle positioned in the hero's top-right corner
+      // (where this is the only such element on the page) is distinctive
+      // enough on its own.
       let node: Element | null = el;
-      let inHeroHeader = false;
-      let isCircle = false;
       for (let i = 0; i < maxDepth && node; i++) {
-        if (node.getAttribute?.("data-framer-name") === "Hero Header") inHeroHeader = true;
-        if (!isCircle) {
-          const rect = node.getBoundingClientRect();
-          if (rect.width > 40 && Math.abs(rect.width - rect.height) < 4) {
-            const radius = parseFloat(getComputedStyle(node).borderRadius);
-            if (!Number.isNaN(radius) && radius >= rect.width / 2 - 2) isCircle = true;
-          }
+        const rect = node.getBoundingClientRect();
+        if (
+          rect.width > 40 &&
+          rect.width < 300 &&
+          Math.abs(rect.width - rect.height) < 4 &&
+          rect.top < 500 &&
+          rect.left > window.innerWidth * 0.5
+        ) {
+          const radius = parseFloat(getComputedStyle(node).borderRadius);
+          if (!Number.isNaN(radius) && radius >= rect.width / 2 - 2) return node as HTMLElement;
         }
         node = node.parentElement;
       }
-      return inHeroHeader && isCircle;
+      return null;
     }
 
     function run() {
       document.querySelectorAll("p, div, span, h1, h2, h3").forEach((el) => {
         if (el.children.length > 0) return;
         const text = el.textContent?.trim() ?? "";
-        if (isHeroCircleBadge(el)) {
-          if (text !== "Pros welcome") el.textContent = "Pros welcome";
+        const circle = findHeroCircle(el);
+        if (circle) {
+          // The badge's own text rendering isn't plain DOM text we can
+          // reliably patch — its wrap point comes from internal Framer
+          // state set at mount, so editing textContent (even with an
+          // explicit line break) doesn't change what's painted. Hide
+          // Framer's text node and draw our own centered label over the
+          // circle instead, once per circle (guarded on the circle itself,
+          // since both of its duplicate text nodes reach this branch).
+          (el as HTMLElement).style.display = "none";
+          if (circle.dataset.provahBadgeOverlay !== "true") {
+            circle.dataset.provahBadgeOverlay = "true";
+            circle.style.position = "relative";
+            const overlay = document.createElement("div");
+            overlay.innerHTML = "PROS<br/>WELCOME";
+            overlay.style.cssText =
+              "position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;font-family:'Space Mono',monospace;font-weight:700;font-size:13px;line-height:1.4;color:#6C4CE0;letter-spacing:0.02em;pointer-events:none;";
+            circle.appendChild(overlay);
+          }
           return;
         }
         const replacement = TEXT_REPLACEMENTS[text];
@@ -178,36 +202,42 @@ export function HomeFixes() {
         ring.appendChild(value);
       }
 
-      // The hero's avatar stack used generic initials ("AI", "MJ", "SO") —
-      // swap the first three circles for real partner-university crests.
-      const UNIVERSITY_LOGOS: Record<string, string> = {
-        AI: "/images/universities/knust.jpg",
-        MJ: "/images/universities/ashesi.png",
-        SO: "/images/universities/ug.png",
-      };
-      document.querySelectorAll<HTMLElement>("p").forEach((p) => {
-        if (p.children.length > 0) return;
-        const initials = p.textContent?.trim() ?? "";
-        const logo = UNIVERSITY_LOGOS[initials];
-        if (!logo) return;
-        const circle = p.parentElement?.parentElement;
-        if (!circle || circle.dataset.provahLogoFixed === "true") return;
-        if (getComputedStyle(circle).borderRadius !== "30px") return;
-        circle.dataset.provahLogoFixed = "true";
-        circle.style.backgroundImage = `url('${logo}')`;
-        circle.style.backgroundSize = "cover";
-        circle.style.backgroundPosition = "center";
-        circle.style.backgroundColor = "#fff";
-        p.style.visibility = "hidden";
-      });
-      // The trailing "+" badge represents the remaining partner schools
-      // (UCC, UDS, ATU) that don't fit in the visible stack.
-      const plus = Array.from(document.querySelectorAll("p")).find(
-        (p) => p.children.length === 0 && p.textContent?.trim() === "+",
-      );
-      if (plus && plus.dataset.provahPlusFixed !== "true") {
-        plus.dataset.provahPlusFixed = "true";
-        plus.textContent = "+3";
+      // The hero's avatar stack (.framer-1t90dvz) crammed 3 overlapping
+      // circular initials ("AI"/"MJ"/"SO") plus a "+3" badge into ~93px via
+      // Framer's own absolute positioning — cropping each school's crest
+      // into a circle and overlapping them wasn't readable, and there was
+      // nowhere to add the other 3 schools without the same problem. Hide
+      // that stack entirely and render our own plain, non-overlapping,
+      // six-logo row in its place instead of trying to keep patching it.
+      const stack = document.querySelector<HTMLElement>(".framer-1t90dvz");
+      if (stack && stack.dataset.provahLogosReplaced !== "true") {
+        const textSibling = stack.nextElementSibling as HTMLElement | null;
+        if (textSibling?.textContent?.includes("Trusted by")) {
+          stack.dataset.provahLogosReplaced = "true";
+          stack.style.display = "none";
+
+          const UNIVERSITY_LOGOS: { name: string; src: string }[] = [
+            { name: "KNUST", src: "/images/universities/knust.jpg" },
+            { name: "Ashesi University", src: "/images/universities/ashesi.png" },
+            { name: "University of Ghana", src: "/images/universities/ug.png" },
+            { name: "University of Cape Coast", src: "/images/universities/ucc.png" },
+            { name: "University for Development Studies", src: "/images/universities/uds.png" },
+            { name: "Accra Technical University", src: "/images/universities/atu.png" },
+          ];
+          const row = document.createElement("div");
+          row.style.cssText =
+            "display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-right:12px;";
+          for (const school of UNIVERSITY_LOGOS) {
+            const badge = document.createElement("img");
+            badge.src = school.src;
+            badge.alt = school.name;
+            badge.title = school.name;
+            badge.style.cssText =
+              "height:28px;width:auto;max-width:44px;object-fit:contain;border-radius:6px;background:#fff;border:1px solid rgba(22,18,22,0.1);padding:2px;";
+            row.appendChild(badge);
+          }
+          stack.parentElement?.insertBefore(row, stack);
+        }
       }
     }
 

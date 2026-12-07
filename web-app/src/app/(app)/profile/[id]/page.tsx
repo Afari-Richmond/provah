@@ -6,6 +6,7 @@ import { StatCard } from "@/components/ui/StatCard";
 import { ProjectCard } from "@/components/project/ProjectCard";
 import { ConnectButton } from "@/components/profile/ConnectButton";
 import { MessageButton } from "@/components/profile/MessageButton";
+import { PitchProjectButton } from "@/components/profile/PitchProjectButton";
 import { BlockButton } from "@/components/profile/BlockButton";
 import { ReportProfileButton } from "@/components/profile/ReportProfileButton";
 import { AvailabilityBadge } from "@/components/profile/AvailabilityBadge";
@@ -32,15 +33,22 @@ export default async function PublicProfilePage({
   const profile = await getProfileById(id);
   if (!profile) notFound();
 
-  const [allProjects, connectionInfo, connectionCount, blockDirection, endorsements] = await Promise.all([
-    profile.role === "student" ? getProjectsByStudent(profile.id) : Promise.resolve([]),
-    getConnectionStatus(viewer.id, profile.id),
-    getConnectionCount(profile.id),
-    getBlockDirection(viewer.id, profile.id),
-    getSkillEndorsements(profile.id, viewer.id),
-  ]);
+  const canPitch = viewer.role === "student" && profile.role === "professional";
+
+  const [allProjects, connectionInfo, connectionCount, blockDirection, endorsements, viewerProjects] =
+    await Promise.all([
+      profile.role === "student" ? getProjectsByStudent(profile.id) : Promise.resolve([]),
+      getConnectionStatus(viewer.id, profile.id),
+      getConnectionCount(profile.id),
+      getBlockDirection(viewer.id, profile.id),
+      getSkillEndorsements(profile.id, viewer.id),
+      canPitch ? getProjectsByStudent(viewer.id) : Promise.resolve([]),
+    ]);
   const canEndorse = connectionInfo.status === "accepted";
   const projects = allProjects.filter((p) => p.status === "published");
+  const pitchableProjects = viewerProjects
+    .filter((p) => p.status === "published")
+    .map((p) => ({ id: p.id, title: p.title }));
 
   return (
     <div className="min-h-screen bg-white">
@@ -92,6 +100,9 @@ export default async function PublicProfilePage({
                   initialConnectionId={connectionInfo.connectionId}
                 />
                 <MessageButton otherUserId={profile.id} />
+                {canPitch && pitchableProjects.length > 0 && (
+                  <PitchProjectButton professionalId={profile.id} projects={pitchableProjects} />
+                )}
               </>
             )}
             <BlockButton otherUserId={profile.id} otherName={profile.name} initialDirection={blockDirection} />

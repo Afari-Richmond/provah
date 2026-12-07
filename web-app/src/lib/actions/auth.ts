@@ -2,8 +2,24 @@
 
 import { type EmailOtpType } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+
+// Reset-password emails need a redirect link that matches whatever host the
+// request actually came in on — a hardcoded production URL would make every
+// reset link sent from local dev (or a preview deploy) point at production
+// instead, breaking the flow entirely for anyone not testing in prod itself.
+async function getSiteUrl() {
+  const h = await headers();
+  const host = h.get("host");
+  if (host) {
+    const proto =
+      h.get("x-forwarded-proto") ??
+      (host.startsWith("localhost") || host.startsWith("127.0.0.1") ? "http" : "https");
+    return `${proto}://${host}`;
+  }
+  return process.env.NEXT_PUBLIC_SITE_URL ?? "https://app.provah.live";
+}
 
 export type AuthFormState = { error: string | null };
 
@@ -102,7 +118,7 @@ export async function requestPasswordReset(
   if (!email) return { sent: false, error: "Enter your email address." };
 
   const supabase = await createClient();
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://app.provah.live";
+  const siteUrl = await getSiteUrl();
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
     redirectTo: `${siteUrl}/auth/confirm?next=/auth/reset-password`,
   });

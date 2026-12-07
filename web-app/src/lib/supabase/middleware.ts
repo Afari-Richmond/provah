@@ -77,7 +77,14 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  if (user && isPublicAppRoute) {
+  // Bounce an already-logged-in user away from "log back in"/"sign up" pages,
+  // but not away from /auth/* — a password-recovery link signs the browser
+  // in (via a temporary recovery session) specifically so it can reach
+  // /auth/reset-password next, and /auth/confirm needs to run regardless of
+  // whether a session already exists. Treating either as "already logged in,
+  // nothing to do here" bounced the user straight back to the dashboard
+  // before they ever saw the reset-password form.
+  if (user && isPublicAppRoute && !pathname.startsWith("/auth/")) {
     const url = request.nextUrl.clone();
     url.pathname = "/dashboard";
     return NextResponse.redirect(url);

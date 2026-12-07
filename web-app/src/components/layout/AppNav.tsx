@@ -12,6 +12,7 @@ const studentLinks = [
   { href: "/feed", label: "Feed" },
   { href: "/dashboard", label: "Dashboard" },
   { href: "/discover", label: "Discover" },
+  { href: "/people", label: "People" },
   { href: "/saved", label: "Saved" },
   { href: "/messages", label: "Messages" },
   { href: "/profile", label: "Profile" },
@@ -20,6 +21,7 @@ const studentLinks = [
 const professionalLinks = [
   { href: "/feed", label: "Feed" },
   { href: "/discover", label: "Discover" },
+  { href: "/people", label: "People" },
   { href: "/saved", label: "Saved" },
   { href: "/messages", label: "Messages" },
   { href: "/profile", label: "Profile" },
@@ -133,8 +135,8 @@ export function AppNav({
 
       <div className={`pv-mobile-panel md:hidden ${menuOpen ? "pv-open" : ""}`}>
         <div
-          className={`overflow-hidden border-b bg-white px-6 py-4 transition-colors duration-200 ${
-            menuOpen ? "border-[var(--color-border)]" : "border-transparent"
+          className={`overflow-hidden border-b bg-white px-6 transition-colors duration-200 ${
+            menuOpen ? "border-[var(--color-border)] py-4" : "border-transparent py-0"
           }`}
         >
           <nav aria-label="Mobile" className="flex flex-col gap-1">

@@ -55,6 +55,17 @@ export function TextAreaField({
   );
 }
 
+// `appearance-none` drops the native dropdown caret entirely (no arrow at
+// all, not just a misplaced one), so every select gets this same custom one
+// drawn via background-image instead — positioned a bit further in from the
+// edge than a native caret normally sits.
+const selectChevronStyle = {
+  backgroundImage:
+    "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23161216' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E\")",
+  backgroundRepeat: "no-repeat",
+  backgroundPosition: "right 16px center",
+};
+
 export function SelectField({
   label,
   hint,
@@ -71,7 +82,12 @@ export function SelectField({
   return (
     <div>
       <Label hint={hint} htmlFor={fieldId}>{label}</Label>
-      <select id={fieldId} className={`${fieldClass} appearance-none`} {...props}>
+      <select
+        id={fieldId}
+        className={`${fieldClass} appearance-none pr-10`}
+        style={selectChevronStyle}
+        {...props}
+      >
         {children}
       </select>
     </div>

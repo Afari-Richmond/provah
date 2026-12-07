@@ -86,12 +86,11 @@ export function NavigationSpinner() {
             position: "absolute",
             inset: 0,
             borderRadius: 9999,
-            background:
-              "conic-gradient(#6C4CE0 0% 20%, #FF7A30 20% 40%, #161221 40% 60%, #9B80EC 60% 80%, #FFB380 80% 100%)",
+            background: "conic-gradient(from 0deg, transparent 0%, #FF7A30 32%, transparent 58%)",
             WebkitMask:
               "radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 5px))",
             mask: "radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 5px))",
-            animation: "provah-nav-spin 1.6s linear infinite",
+            animation: "provah-nav-spin 1.15s linear infinite",
           }}
         />
         {/* eslint-disable-next-line @next/next/no-img-element */}

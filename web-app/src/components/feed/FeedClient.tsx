@@ -5,6 +5,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Spinner } from "@/components/ui/Spinner";
+import { EmojiPicker } from "@/components/ui/EmojiPicker";
 import { PostCard } from "@/components/feed/PostCard";
 import { createPost, loadMoreFeedPosts } from "@/lib/actions/feed";
 import { uploadToBucket } from "@/lib/uploads";
@@ -191,13 +192,16 @@ export function FeedClient({
         )}
 
         <div className="flex items-center justify-between border-t border-dashed border-black/10 pt-3">
-          <button
-            type="button"
-            onClick={() => fileRef.current?.click()}
-            className="flex items-center gap-2 font-(family-name:--font-space-mono) text-xs font-bold uppercase tracking-[0.03em] text-black/50"
-          >
-            {uploading ? <Spinner size={14} /> : "📷"} Photo
-          </button>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              className="flex items-center gap-2 font-(family-name:--font-space-mono) text-xs font-bold uppercase tracking-[0.03em] text-black/50"
+            >
+              {uploading ? <Spinner size={14} /> : "📷"} Photo
+            </button>
+            <EmojiPicker onSelect={(emoji) => setBody((b) => `${b}${emoji}`)} />
+          </div>
           <input ref={fileRef} type="file" accept="image/*" onChange={handleImageChange} className="hidden" />
           <Button variant="primary" onClick={submit} loading={isPending} disabled={!body.trim() && !imageUrl}>
             Post

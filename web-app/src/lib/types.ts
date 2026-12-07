@@ -111,6 +111,9 @@ export type Message = {
   body: string;
   createdAt: string;
   status?: "sending" | "sent" | "failed";
+  attachmentUrl?: string | null;
+  attachmentType?: "image" | "file" | "sticker" | null;
+  attachmentName?: string | null;
 };
 
 export type NotificationType =
@@ -137,6 +140,7 @@ export type PostComment = {
   authorName: string;
   authorAvatar?: string | null;
   body: string;
+  imageUrl?: string | null;
   createdAt: string;
 };
 

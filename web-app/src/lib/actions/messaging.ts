@@ -27,9 +27,13 @@ export async function searchUsersToMessage(query: string) {
     }));
 }
 
-export async function sendMessage(conversationId: string, body: string) {
+export async function sendMessage(
+  conversationId: string,
+  body: string,
+  attachment?: { url: string; type: "image" | "file" | "sticker"; name?: string },
+) {
   const profile = await requireProfile();
-  if (!body.trim()) return;
+  if (!body.trim() && !attachment) return;
   const supabase = await createClient();
 
   const { data: conv } = await supabase
@@ -47,7 +51,10 @@ export async function sendMessage(conversationId: string, body: string) {
   const { error } = await supabase.from("messages").insert({
     conversation_id: conversationId,
     sender_id: profile.id,
-    body: body.trim(),
+    body: body.trim() || null,
+    attachment_url: attachment?.url ?? null,
+    attachment_type: attachment?.type ?? null,
+    attachment_name: attachment?.name ?? null,
   });
 
   if (error) throw new Error(error.message);

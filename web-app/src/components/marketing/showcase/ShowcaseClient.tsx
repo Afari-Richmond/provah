@@ -11,6 +11,18 @@ const fieldColor = FIELD_COLORS;
 
 type SortOrder = "newest" | "oldest" | "most_viewed";
 
+// Replaces the native dropdown caret (which Chrome renders hugging the very
+// right edge) with one sitting a bit further in, drawn via background-image
+// since `appearance: none` here removes the native arrow entirely.
+const selectChevronStyle: React.CSSProperties = {
+  appearance: "none",
+  paddingRight: 36,
+  backgroundImage:
+    "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23161216' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E\")",
+  backgroundRepeat: "no-repeat",
+  backgroundPosition: "right 16px center",
+};
+
 function FilterButton({
   active,
   onClick,
@@ -82,7 +94,6 @@ export function ShowcaseClient({
   const [query, setQuery] = useState("");
   const [activeField, setActiveField] = useState<ProjectField | null>(initialField);
   const [activeUniversity, setActiveUniversity] = useState<string | null>(null);
-  const [activeTool, setActiveTool] = useState<string | null>(null);
   const [sort, setSort] = useState<SortOrder>("newest");
 
   async function loadMore() {
@@ -114,25 +125,17 @@ export function ShowcaseClient({
     return [...set].sort();
   }, [allProjects, allUniversities]);
 
-  const tools = useMemo(() => {
-    const m = new Map<string, number>();
-    for (const p of allProjects) for (const t of p.techStack) m.set(t, (m.get(t) ?? 0) + 1);
-    return [...m.entries()].sort((a, b) => b[1] - a[1]).map(([t]) => t);
-  }, [allProjects]);
-
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     const matches = allProjects.filter((p) => {
       const matchesField = !activeField || p.field === activeField;
       const matchesUniversity = !activeUniversity || p.university === activeUniversity;
-      const matchesTool = !activeTool || p.techStack.includes(activeTool);
       const matchesQuery =
         !q ||
         p.title.toLowerCase().includes(q) ||
         p.university.toLowerCase().includes(q) ||
-        p.techStack.some((t) => t.toLowerCase().includes(q)) ||
         p.tags.some((t) => t.toLowerCase().includes(q));
-      return matchesField && matchesUniversity && matchesTool && matchesQuery;
+      return matchesField && matchesUniversity && matchesQuery;
     });
 
     return [...matches].sort((a, b) => {
@@ -141,7 +144,7 @@ export function ShowcaseClient({
       const bTime = new Date(b.createdAt).getTime();
       return sort === "oldest" ? aTime - bTime : bTime - aTime;
     });
-  }, [allProjects, query, activeField, activeUniversity, activeTool, sort]);
+  }, [allProjects, query, activeField, activeUniversity, sort]);
 
   return (
     <main
@@ -185,7 +188,7 @@ export function ShowcaseClient({
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Title, tech, tag..."
+            placeholder="Title, university, tag..."
             style={{
               marginTop: 8,
               width: "100%",
@@ -248,6 +251,7 @@ export function ShowcaseClient({
               outline: "none",
               boxSizing: "border-box",
               background: "#fff",
+              ...selectChevronStyle,
             }}
           >
             <option value="">All fields ({allProjects.length})</option>
@@ -287,52 +291,13 @@ export function ShowcaseClient({
                 outline: "none",
                 boxSizing: "border-box",
                 background: "#fff",
+                ...selectChevronStyle,
               }}
             >
               <option value="">All universities</option>
               {universities.map((u) => (
                 <option key={u} value={u}>
                   {u}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-
-        {tools.length > 0 && (
-          <div>
-            <span
-              style={{
-                fontFamily: "'Space Mono', monospace",
-                fontSize: 11,
-                fontWeight: 700,
-                textTransform: "uppercase",
-                letterSpacing: "0.05em",
-                color: "rgba(22,18,22,0.4)",
-              }}
-            >
-              Tools
-            </span>
-            <select
-              value={activeTool ?? ""}
-              onChange={(e) => setActiveTool(e.target.value || null)}
-              style={{
-                marginTop: 8,
-                width: "100%",
-                borderRadius: 999,
-                border: "2px solid rgba(22,18,22,0.15)",
-                padding: "10px 16px",
-                fontFamily: "'Space Grotesk', sans-serif",
-                fontSize: 14,
-                outline: "none",
-                boxSizing: "border-box",
-                background: "#fff",
-              }}
-            >
-              <option value="">All tools</option>
-              {tools.map((t) => (
-                <option key={t} value={t}>
-                  {t}
                 </option>
               ))}
             </select>
@@ -378,6 +343,7 @@ export function ShowcaseClient({
               letterSpacing: "0.03em",
               outline: "none",
               background: "#fff",
+              ...selectChevronStyle,
             }}
           >
             <option value="newest">Newest</option>

@@ -7,9 +7,13 @@ import { ConversationList } from "@/components/messages/ConversationList";
 import { NewConversationButton } from "@/components/messages/NewConversationButton";
 import { Avatar } from "@/components/ui/Avatar";
 import { Spinner } from "@/components/ui/Spinner";
+import { EmojiPicker } from "@/components/ui/EmojiPicker";
 import { sendMessage } from "@/lib/actions/messaging";
 import { createClient } from "@/lib/supabase/client";
+import { uploadToBucket } from "@/lib/uploads";
+import { showErrorPopup } from "@/lib/popup";
 import { timeAgo } from "@/lib/format";
+import { StickerPicker } from "@/components/ui/StickerPicker";
 import type { Conversation, Message, Notification, Profile } from "@/lib/types";
 import type { Database } from "@/lib/supabase/database.types";
 
@@ -90,8 +94,11 @@ export function MessageThread({
                     id: row.id,
                     conversationId: row.conversation_id,
                     senderId: "them",
-                    body: row.body,
+                    body: row.body ?? "",
                     createdAt: row.created_at,
+                    attachmentUrl: row.attachment_url,
+                    attachmentType: row.attachment_type as Message["attachmentType"],
+                    attachmentName: row.attachment_name,
                     status: "sent",
                   },
                 ],
@@ -137,9 +144,9 @@ export function MessageThread({
     });
   }
 
-  function send() {
+  function send(attachment?: { url: string; type: "image" | "file" | "sticker"; name?: string }) {
     const body = draft.trim();
-    if (!body) return;
+    if (!body && !attachment) return;
     const tempId = `temp-${Date.now()}`;
     setDraft("");
     setMessages((m) => [
@@ -151,11 +158,14 @@ export function MessageThread({
         body,
         createdAt: new Date().toISOString(),
         status: "sending",
+        attachmentUrl: attachment?.url ?? null,
+        attachmentType: attachment?.type ?? null,
+        attachmentName: attachment?.name ?? null,
       },
     ]);
     startTransition(async () => {
       try {
-        await sendMessage(conversation.id, body);
+        await sendMessage(conversation.id, body, attachment);
         setMessages((m) => m.map((msg) => (msg.id === tempId ? { ...msg, status: "sent" } : msg)));
       } catch {
         setMessages((m) => m.map((msg) => (msg.id === tempId ? { ...msg, status: "failed" } : msg)));
@@ -169,12 +179,42 @@ export function MessageThread({
     setMessages((m) => m.map((msg) => (msg.id === messageId ? { ...msg, status: "sending" } : msg)));
     startTransition(async () => {
       try {
-        await sendMessage(conversation.id, target.body);
+        await sendMessage(
+          conversation.id,
+          target.body,
+          target.attachmentUrl
+            ? { url: target.attachmentUrl, type: target.attachmentType ?? "file", name: target.attachmentName ?? undefined }
+            : undefined,
+        );
         setMessages((m) => m.map((msg) => (msg.id === messageId ? { ...msg, status: "sent" } : msg)));
       } catch {
         setMessages((m) => m.map((msg) => (msg.id === messageId ? { ...msg, status: "failed" } : msg)));
       }
     });
+  }
+
+  const [uploadingFile, setUploadingFile] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setUploadingFile(true);
+    try {
+      const url = await uploadToBucket("project-media", profile.id, file);
+      send({ url, type: file.type.startsWith("image/") ? "image" : "file", name: file.name });
+    } catch (err) {
+      showErrorPopup("Couldn't send attachment", err instanceof Error ? err.message : undefined);
+    } finally {
+      setUploadingFile(false);
+    }
+  }
+
+  function sendSticker(emoji: string) {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160"><text x="50%" y="50%" font-size="120" text-anchor="middle" dominant-baseline="central">${emoji}</text></svg>`;
+    const url = `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+    send({ url, type: "sticker", name: emoji });
   }
 
   const lastMineId = [...messages].reverse().find((m) => m.senderId === "me")?.id;
@@ -267,7 +307,33 @@ export function MessageThread({
                             : "self-start bg-white text-[var(--color-ink)]"
                         }`}
                       >
-                        <span>{m.body}</span>
+                        {m.attachmentType === "sticker" && m.attachmentUrl && (
+                          /* eslint-disable-next-line @next/next/no-img-element */
+                          <img src={m.attachmentUrl} alt={m.attachmentName ?? "Sticker"} className="h-20 w-20" />
+                        )}
+                        {m.attachmentType === "image" && m.attachmentUrl && (
+                          <a href={m.attachmentUrl} target="_blank" rel="noreferrer">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={m.attachmentUrl}
+                              alt={m.attachmentName ?? "Attached image"}
+                              className="max-h-64 max-w-full rounded-xl object-cover"
+                            />
+                          </a>
+                        )}
+                        {m.attachmentType === "file" && m.attachmentUrl && (
+                          <a
+                            href={m.attachmentUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-sm underline ${
+                              mine ? "border-white/30" : "border-black/10"
+                            }`}
+                          >
+                            📎 {m.attachmentName ?? "Download file"}
+                          </a>
+                        )}
+                        {m.body && <span>{m.body}</span>}
                         <span
                           className={`font-(family-name:--font-space-mono) text-[10px] ${
                             mine ? "self-end text-white/60" : "self-end text-black/60"
@@ -314,6 +380,16 @@ export function MessageThread({
             }}
             className="flex items-end gap-3 border-t border-[var(--color-border)] px-6 py-4"
           >
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploadingFile}
+              aria-label="Attach a file"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-lg hover:bg-black/5 disabled:opacity-50"
+            >
+              {uploadingFile ? <Spinner size={16} /> : "📎"}
+            </button>
+            <input ref={fileInputRef} type="file" onChange={handleFileChange} className="hidden" />
             <textarea
               ref={composeRef}
               value={draft}
@@ -331,6 +407,13 @@ export function MessageThread({
               rows={1}
               className="max-h-32 flex-1 resize-none overflow-y-auto rounded-3xl border-2 border-[var(--color-ink)]/15 bg-white px-5 py-3 font-(family-name:--font-space-grotesk) text-base text-[var(--color-ink)] outline-none placeholder:text-black/30 focus:border-[var(--color-primary)]"
             />
+            <EmojiPicker
+              onSelect={(emoji) => {
+                setDraft((d) => `${d}${emoji}`);
+                composeRef.current?.focus();
+              }}
+            />
+            <StickerPicker onSelect={sendSticker} />
             <button
               type="submit"
               disabled={isPending}

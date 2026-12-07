@@ -31,7 +31,7 @@ export async function getFeedPosts(
     supabase.from("post_likes").select("post_id, user_id").in("post_id", postIds),
     supabase
       .from("post_comments")
-      .select("id, post_id, author_id, body, created_at, author:author_id ( name, avatar_url )")
+      .select("id, post_id, author_id, body, image_url, created_at, author:author_id ( name, avatar_url )")
       .in("post_id", postIds)
       .order("created_at", { ascending: true }),
   ]);
@@ -52,6 +52,7 @@ export async function getFeedPosts(
       authorName: c.author?.name ?? "Unknown",
       authorAvatar: c.author?.avatar_url,
       body: c.body,
+      imageUrl: c.image_url,
       createdAt: c.created_at,
     });
     commentsByPost.set(c.post_id, list);

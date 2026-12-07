@@ -86,7 +86,10 @@ export async function getMessages(conversationId: string, viewerId: string): Pro
     id: row.id,
     conversationId: row.conversation_id,
     senderId: row.sender_id === viewerId ? "me" : "them",
-    body: row.body,
+    body: row.body ?? "",
     createdAt: row.created_at,
+    attachmentUrl: row.attachment_url,
+    attachmentType: row.attachment_type as Message["attachmentType"],
+    attachmentName: row.attachment_name,
   }));
 }

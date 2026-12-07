@@ -58,15 +58,16 @@ export async function toggleLike(postId: string) {
   revalidatePath("/feed");
 }
 
-export async function addComment(postId: string, body: string) {
+export async function addComment(postId: string, body: string, imageUrl?: string) {
   const profile = await requireProfile();
-  if (!body.trim()) return;
+  if (!body.trim() && !imageUrl) return;
   const supabase = await createClient();
 
   const { error } = await supabase.from("post_comments").insert({
     post_id: postId,
     author_id: profile.id,
     body: body.trim(),
+    image_url: imageUrl ?? null,
   });
 
   if (error) throw new Error(error.message);

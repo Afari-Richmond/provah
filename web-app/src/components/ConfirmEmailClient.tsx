@@ -21,8 +21,15 @@ export function ConfirmEmailClient({
   next: string;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
+  // Recovery/confirmation tokens are single-use, so a second submit with the
+  // same token always fails — which is exactly what React's Strict Mode
+  // double-invoking this effect in dev used to cause (mount, cleanup, mount
+  // again), making the very first real attempt always look "expired".
+  const hasSubmitted = useRef(false);
 
   useEffect(() => {
+    if (hasSubmitted.current) return;
+    hasSubmitted.current = true;
     formRef.current?.requestSubmit();
   }, []);
 

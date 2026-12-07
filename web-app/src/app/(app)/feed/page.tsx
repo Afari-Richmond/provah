@@ -13,7 +13,7 @@ export default async function FeedPage() {
   ]);
 
   return (
-    <div className="min-h-screen bg-[var(--color-surface)]">
+    <div className="min-h-screen bg-white">
       <AppNavBar active="/feed" />
       <FeedClient
         initialPosts={posts}
