@@ -31,7 +31,12 @@ export function ConversationList({ conversations }: { conversations: Conversatio
             }`}
           >
             <div className="relative shrink-0">
-              <Avatar name={c.counterpartName} seed={c.counterpartId} size={44} />
+              <Avatar
+                name={c.counterpartName}
+                seed={c.counterpartId}
+                imageUrl={c.counterpartAvatar ?? undefined}
+                size={44}
+              />
               {isRecentlyOnline(c.counterpartLastSeenAt) && (
                 <span
                   aria-hidden="true"

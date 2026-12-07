@@ -31,6 +31,15 @@ export function FooterFixes() {
         }
       });
 
+      // The top nav was relabeled from "Showcase" to "Discover" (same /showcase
+      // route) a while back — the footer's copy of this same link, on both
+      // breakpoint variants, never got the same treatment.
+      document.querySelectorAll<HTMLAnchorElement>("a").forEach((a) => {
+        if (a.textContent?.trim() === "SHOWCASE" && a.getAttribute("href")?.includes("showcase")) {
+          a.textContent = "DISCOVER";
+        }
+      });
+
       // The reference footer (beam-template.framer.website) keeps everything
       // — legal links, copyright, agency credit — on a single centered line
       // instead of stacking them. Rebuild the copyright paragraph in place

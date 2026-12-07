@@ -6,6 +6,7 @@ const PUBLIC_APP_ROUTES = ["/login", "/signup"];
 
 const MARKETING_HOST = "provah.live";
 const APP_HOST = "app.provah.live";
+const ADMIN_HOST = "admin.provah.live";
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
@@ -34,19 +35,55 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { pathname, search } = request.nextUrl;
+  const { search } = request.nextUrl;
+  const rawPathname = request.nextUrl.pathname;
   const hostname = request.nextUrl.hostname;
+
+  // app.provah.live / provah.live / admin.provah.live split — only on the
+  // real production hosts. Localhost and Vercel preview URLs have no
+  // subdomains, so this is a no-op there and the single-domain behavior
+  // below still applies (admin stays reachable at /admin as before).
+  const onAppHost = hostname === APP_HOST;
+  const onMarketingHost = hostname === MARKETING_HOST || hostname === `www.${MARKETING_HOST}`;
+  const onAdminHost = hostname === ADMIN_HOST;
+
+  // /admin/* hit on one of the other *real* production hosts gets sent to
+  // the admin one, with the "/admin" prefix stripped since the subdomain
+  // serves those routes at its own root (admin.provah.live/users, not
+  // /admin/users). Scoped to onAppHost/onMarketingHost specifically, not
+  // just "any host that isn't admin" — localhost and preview deployments
+  // have no subdomain split at all, and still need /admin/* to work as a
+  // normal same-host path there.
+  if ((onAppHost || onMarketingHost) && rawPathname.startsWith("/admin")) {
+    const rest = rawPathname.slice("/admin".length) || "/";
+    return NextResponse.redirect(new URL(`https://${ADMIN_HOST}${rest}${search}`));
+  }
+
+  // On the admin host, "/users" addresses what's physically /admin/users —
+  // rewritten transparently further down rather than redirected (keeps the
+  // clean URL), but auth routes still need to resolve to their real pages.
+  const isAdminAuthRoute =
+    rawPathname === "/login" || rawPathname === "/login/mfa" || rawPathname.startsWith("/auth/");
+  const needsAdminRewrite = onAdminHost && !isAdminAuthRoute && !rawPathname.startsWith("/admin");
+  const pathname = needsAdminRewrite ? `/admin${rawPathname === "/" ? "" : rawPathname}` : rawPathname;
+
+  // There's no /admin index page — "Review queue" is the de facto home
+  // (same page AdminNav's own logo links back to) — land there instead of
+  // 404ing on a bare /admin or admin.provah.live/. Also catches
+  // /admin/dashboard specifically: every post-login redirect in
+  // src/lib/actions/auth.ts targets /dashboard, which becomes /admin/dashboard
+  // once rewritten on this host, and that page doesn't exist either.
+  if (pathname === "/admin" || (onAdminHost && pathname === "/admin/dashboard")) {
+    const url = request.nextUrl.clone();
+    url.pathname = onAdminHost ? "/review-queue" : "/admin/review-queue";
+    return NextResponse.redirect(url);
+  }
+
   const isMarketingRoute =
     pathname === "/" ||
     ["/about", "/categories", "/showcase", "/how-it-works", "/features", "/terms", "/privacy"].some(
       (p) => pathname === p || pathname.startsWith(`${p}/`),
     );
-
-  // app.provah.live / provah.live split — only on the real production hosts.
-  // Localhost and Vercel preview URLs have no app subdomain, so this is a
-  // no-op there and the single-domain behavior below still applies.
-  const onAppHost = hostname === APP_HOST;
-  const onMarketingHost = hostname === MARKETING_HOST || hostname === `www.${MARKETING_HOST}`;
 
   if (onAppHost && pathname === "/") {
     const url = request.nextUrl.clone();
@@ -62,8 +99,23 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(new URL(`https://${APP_HOST}${pathname}${search}`));
   }
 
+  function finish(response: NextResponse) {
+    if (!needsAdminRewrite) return response;
+    // Copy whatever this response was going to do (redirect, or the plain
+    // pass-through) onto a rewrite instead, carrying over any auth cookies
+    // Supabase refreshed above — a rewrite has to be the final response,
+    // but every check above still needed to run against the *effective*
+    // /admin/... path first.
+    if (response.headers.get("location")) return response;
+    const url = request.nextUrl.clone();
+    url.pathname = pathname;
+    const rewritten = NextResponse.rewrite(url);
+    response.cookies.getAll().forEach((c) => rewritten.cookies.set(c.name, c.value));
+    return rewritten;
+  }
+
   if (isMarketingRoute) {
-    return supabaseResponse;
+    return finish(supabaseResponse);
   }
 
   const isPublicAppRoute =
@@ -124,12 +176,13 @@ export async function updateSession(request: NextRequest) {
       return NextResponse.redirect(url);
     }
 
-    if (pathname.startsWith("/admin") && profile?.role !== "admin") {
+    if ((onAdminHost || pathname.startsWith("/admin")) && profile?.role !== "admin") {
+      if (onAdminHost) return NextResponse.redirect(new URL(`https://${APP_HOST}/dashboard`));
       const url = request.nextUrl.clone();
       url.pathname = "/dashboard";
       return NextResponse.redirect(url);
     }
   }
 
-  return supabaseResponse;
+  return finish(supabaseResponse);
 }

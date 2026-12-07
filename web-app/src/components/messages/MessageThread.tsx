@@ -365,7 +365,12 @@ export function MessageThread({
               <BackIcon />
             </Link>
             <Link href={`/profile/${conversation.counterpartId}`} className="relative">
-              <Avatar name={conversation.counterpartName} seed={conversation.counterpartId} size={40} />
+              <Avatar
+                name={conversation.counterpartName}
+                seed={conversation.counterpartId}
+                imageUrl={conversation.counterpartAvatar ?? undefined}
+                size={40}
+              />
               {isOnline && (
                 <span
                   aria-hidden="true"
