@@ -6,15 +6,20 @@ import { ProjectCard } from "@/components/project/ProjectCard";
 import { Avatar } from "@/components/ui/Avatar";
 import { Eyebrow } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { PeopleYouMayKnow } from "@/components/people/PeopleYouMayKnow";
 import { requireProfile } from "@/lib/auth";
 import { getProjectsByStudent } from "@/lib/data/projects";
+import { getPeopleRecommendations } from "@/lib/data/people";
 
 export default async function DashboardPage() {
   const profile = await requireProfile();
   if (profile.role === "professional") redirect("/discover");
   if (profile.role === "admin") redirect("/admin/review-queue");
 
-  const myProjects = await getProjectsByStudent(profile.id);
+  const [myProjects, recommendations] = await Promise.all([
+    getProjectsByStudent(profile.id),
+    getPeopleRecommendations(profile.id, 4),
+  ]);
   const totalViews = myProjects.reduce((sum, p) => sum + p.views, 0);
   const totalMessages = myProjects.reduce((sum, p) => sum + p.messages, 0);
   const firstName = profile.name.split(" ")[0];
@@ -81,6 +86,8 @@ export default async function DashboardPage() {
             ))}
           </div>
         )}
+
+        <PeopleYouMayKnow people={recommendations} />
       </main>
     </div>
   );

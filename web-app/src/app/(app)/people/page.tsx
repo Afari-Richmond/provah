@@ -1,16 +1,23 @@
 import { AppNavBar } from "@/components/layout/AppNavBar";
 import { PeopleClient } from "@/components/people/PeopleClient";
+import { PeopleYouMayKnow } from "@/components/people/PeopleYouMayKnow";
 import { requireProfile } from "@/lib/auth";
-import { getBrowsablePeople, getPeopleFilterFacets, PEOPLE_PAGE_SIZE } from "@/lib/data/people";
+import {
+  getBrowsablePeople,
+  getPeopleFilterFacets,
+  getPeopleRecommendations,
+  PEOPLE_PAGE_SIZE,
+} from "@/lib/data/people";
 import { getProjectsByStudent } from "@/lib/data/projects";
 
 export default async function PeoplePage() {
   const viewer = await requireProfile();
 
-  const [people, facets, viewerProjects] = await Promise.all([
+  const [people, facets, viewerProjects, recommendations] = await Promise.all([
     getBrowsablePeople({ viewerId: viewer.id, limit: PEOPLE_PAGE_SIZE }),
     getPeopleFilterFacets(viewer.id),
     viewer.role === "student" ? getProjectsByStudent(viewer.id) : Promise.resolve([]),
+    getPeopleRecommendations(viewer.id),
   ]);
 
   const pitchableProjects = viewerProjects
@@ -28,6 +35,8 @@ export default async function PeoplePage() {
           Find other student builders and industry professionals on Provah — message them, or pitch a
           project directly instead of waiting for them to come across it.
         </p>
+
+        <PeopleYouMayKnow people={recommendations} />
 
         <div className="mt-6">
           <PeopleClient

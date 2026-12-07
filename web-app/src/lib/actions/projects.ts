@@ -2,10 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { requireProfile, requireRole } from "@/lib/auth";
 import { getPublishedProjects, PUBLISHED_PROJECTS_PAGE_SIZE } from "@/lib/data/projects";
 import { logAdminAction } from "@/lib/auditLog";
+import { awardBadge } from "@/lib/badges";
+import { notifyProjectDecision } from "@/lib/notifications/email";
+import { isBlockedEitherWay } from "@/lib/data/blocks";
 import type { ProjectField } from "@/lib/types";
 
 export async function loadMoreProjects(offset: number) {
@@ -191,6 +195,12 @@ export async function moderateProject(
   const admin = await requireRole("admin");
   const supabase = await createClient();
 
+  const { data: project } = await supabase
+    .from("projects")
+    .select("student_id, title")
+    .eq("id", projectId)
+    .single();
+
   const { error } = await supabase
     .from("projects")
     .update({
@@ -201,6 +211,12 @@ export async function moderateProject(
     .eq("id", projectId);
 
   if (error) throw new Error(error.message);
+
+  if (project) {
+    if (action === "approve") await awardBadge(supabase, project.student_id, "first_project");
+    after(() => notifyProjectDecision(project.student_id, project.title, action === "approve", rejectionReason));
+  }
+
   await logAdminAction(
     supabase,
     admin.id,
@@ -258,4 +274,41 @@ export async function deleteProjectDocument(documentId: string, projectId: strin
   if (error) throw new Error(error.message);
   revalidatePath(`/projects/${projectId}`);
   revalidatePath(`/projects/${projectId}/edit`);
+}
+
+export async function addProjectComment(projectId: string, body: string) {
+  const profile = await requireProfile();
+  const supabase = await createClient();
+
+  const { data: project } = await supabase
+    .from("projects")
+    .select("student_id")
+    .eq("id", projectId)
+    .single();
+  if (project && (await isBlockedEitherWay(profile.id, project.student_id))) {
+    throw new Error("You can't comment on this project");
+  }
+
+  const { error } = await supabase.from("project_comments").insert({
+    project_id: projectId,
+    author_id: profile.id,
+    body,
+  });
+
+  if (error) throw new Error(error.message);
+  revalidatePath(`/projects/${projectId}`);
+}
+
+export async function deleteProjectComment(commentId: string, projectId: string) {
+  const profile = await requireProfile();
+  const supabase = await createClient();
+
+  const { error } = await supabase
+    .from("project_comments")
+    .delete()
+    .eq("id", commentId)
+    .eq("author_id", profile.id);
+
+  if (error) throw new Error(error.message);
+  revalidatePath(`/projects/${projectId}`);
 }

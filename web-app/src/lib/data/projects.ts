@@ -1,7 +1,7 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/database.types";
-import type { Project } from "@/lib/types";
+import type { Project, ProjectComment } from "@/lib/types";
 
 type ProjectRow = Database["public"]["Tables"]["projects"]["Row"] & {
   profiles: { name: string; avatar_url: string | null } | null;
@@ -226,4 +226,58 @@ export async function getAllProjectsForAdmin(): Promise<Project[]> {
 
   if (error || !data) return [];
   return withCounts(supabase, data as unknown as ProjectRow[]);
+}
+
+export async function getProjectComments(projectId: string): Promise<ProjectComment[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("project_comments")
+    .select("id, body, created_at, author:author_id ( id, name, avatar_url )")
+    .eq("project_id", projectId)
+    .order("created_at", { ascending: true });
+
+  if (error || !data) return [];
+  return data
+    .filter((row) => row.author)
+    .map((row) => ({
+      id: row.id,
+      authorId: row.author!.id,
+      authorName: row.author!.name,
+      authorAvatar: row.author!.avatar_url,
+      body: row.body,
+      createdAt: row.created_at,
+    }));
+}
+
+// Buckets the raw view-event log into daily counts for the last N days,
+// zero-filling days with no views so the chart doesn't skip gaps.
+export async function getProjectViewsOverTime(
+  projectId: string,
+  days = 30,
+): Promise<{ date: string; views: number }[]> {
+  const supabase = await createClient();
+  const since = new Date();
+  since.setDate(since.getDate() - (days - 1));
+  since.setHours(0, 0, 0, 0);
+
+  const { data } = await supabase
+    .from("project_view_events")
+    .select("created_at")
+    .eq("project_id", projectId)
+    .gte("created_at", since.toISOString());
+
+  const counts = new Map<string, number>();
+  for (const row of data ?? []) {
+    const key = row.created_at.slice(0, 10);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+
+  const result: { date: string; views: number }[] = [];
+  for (let i = 0; i < days; i++) {
+    const d = new Date(since);
+    d.setDate(since.getDate() + i);
+    const key = d.toISOString().slice(0, 10);
+    result.push({ date: key, views: counts.get(key) ?? 0 });
+  }
+  return result;
 }

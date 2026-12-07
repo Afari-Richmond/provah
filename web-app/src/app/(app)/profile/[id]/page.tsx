@@ -12,6 +12,7 @@ import { ReportProfileButton } from "@/components/profile/ReportProfileButton";
 import { AvailabilityBadge } from "@/components/profile/AvailabilityBadge";
 import { SkillEndorsements } from "@/components/profile/SkillEndorsements";
 import { MutualConnections } from "@/components/profile/MutualConnections";
+import { BadgesList } from "@/components/profile/BadgesList";
 import { requireProfile } from "@/lib/auth";
 import { getProfileById } from "@/lib/data/users";
 import { getProjectsByStudent } from "@/lib/data/projects";
@@ -91,6 +92,7 @@ export default async function PublicProfilePage({
                 </div>
               )}
               <MutualConnections count={mutualConnections.count} sample={mutualConnections.sample} />
+              <BadgesList badges={profile.badges} />
             </div>
           </div>
 

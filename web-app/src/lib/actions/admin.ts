@@ -13,6 +13,7 @@ import {
   type AdminUser,
 } from "@/lib/data/admin";
 import { logAdminAction } from "@/lib/auditLog";
+import { awardBadge } from "@/lib/badges";
 
 export async function loadMoreAdminUsers(offset: number) {
   await requireRole("admin");
@@ -116,6 +117,7 @@ export async function decideProfessionalVerification(userId: string, approve: bo
 
   if (approve) {
     await supabase.from("profiles").update({ verified: true }).eq("id", userId);
+    await awardBadge(supabase, userId, "verified_pro");
   } else {
     await supabase.from("profiles").update({ suspended: true }).eq("id", userId);
   }

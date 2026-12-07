@@ -1,7 +1,13 @@
 import { notFound } from "next/navigation";
 import { AppNavBar } from "@/components/layout/AppNavBar";
 import { ProjectDetailView } from "@/components/project/ProjectDetailView";
-import { getProjectById, getPublishedProjects, getBookmarkedProjectIds } from "@/lib/data/projects";
+import {
+  getProjectById,
+  getPublishedProjects,
+  getBookmarkedProjectIds,
+  getProjectComments,
+  getProjectViewsOverTime,
+} from "@/lib/data/projects";
 import { requireProfile } from "@/lib/auth";
 
 export default async function ProjectDetailPage({
@@ -18,9 +24,13 @@ export default async function ProjectDetailPage({
     notFound();
   }
 
-  const [allPublished, bookmarkedIds] = await Promise.all([
+  const isOwner = project.studentId === viewer.id;
+
+  const [allPublished, bookmarkedIds, comments, viewsOverTime] = await Promise.all([
     getPublishedProjects(),
     getBookmarkedProjectIds(viewer.id),
+    getProjectComments(project.id),
+    isOwner ? getProjectViewsOverTime(project.id) : Promise.resolve(undefined),
   ]);
 
   const similarProjects = allPublished
@@ -35,6 +45,8 @@ export default async function ProjectDetailPage({
         similarProjects={similarProjects}
         viewer={viewer}
         initiallyBookmarked={bookmarkedIds.has(project.id)}
+        initialComments={comments}
+        viewsOverTime={viewsOverTime}
       />
     </div>
   );

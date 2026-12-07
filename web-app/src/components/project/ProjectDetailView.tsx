@@ -8,10 +8,12 @@ import { Button } from "@/components/ui/Button";
 import { Avatar } from "@/components/ui/Avatar";
 import { Modal } from "@/components/ui/Modal";
 import { DiscoverProjectCard } from "@/components/project/DiscoverProjectCard";
+import { ProjectComments } from "@/components/project/ProjectComments";
+import { ProjectViewsChart } from "@/components/project/ProjectViewsChart";
 import { toggleBookmark, incrementProjectViews, reportProject } from "@/lib/actions/projects";
 import { startConversation } from "@/lib/actions/messaging";
 import { showErrorPopup } from "@/lib/popup";
-import type { Profile, Project } from "@/lib/types";
+import type { Profile, Project, ProjectComment } from "@/lib/types";
 
 const fieldDot: Record<string, string> = {
   "Engineering & Technology": "bg-[#6C4CE0]",
@@ -33,11 +35,15 @@ export function ProjectDetailView({
   similarProjects,
   viewer,
   initiallyBookmarked,
+  initialComments,
+  viewsOverTime,
 }: {
   project: Project;
   similarProjects: Project[];
   viewer: Profile;
   initiallyBookmarked: boolean;
+  initialComments: ProjectComment[];
+  viewsOverTime?: { date: string; views: number }[];
 }) {
   const [bookmarked, setBookmarked] = useState(initiallyBookmarked);
   const [reportOpen, setReportOpen] = useState(false);
@@ -332,8 +338,12 @@ export function ProjectDetailView({
             <span>{project.views} views</span>
             <span>{project.bookmarks} saved</span>
           </div>
+
+          {isOwner && viewsOverTime && <ProjectViewsChart data={viewsOverTime} />}
         </div>
       </div>
+
+      <ProjectComments projectId={project.id} viewer={viewer} initialComments={initialComments} />
 
       {similarProjects.length > 0 && (
         <div className="mt-14">

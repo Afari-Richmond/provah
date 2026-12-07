@@ -4,6 +4,7 @@ import { type EmailOtpType } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 import { cookies, headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { awardBadge } from "@/lib/badges";
 
 // Reset-password emails need a redirect link that matches whatever host the
 // request actually came in on — a hardcoded production URL would make every
@@ -51,6 +52,14 @@ export async function signUp(_prev: AuthFormState, formData: FormData): Promise<
   });
 
   if (error) return { error: error.message };
+
+  if (signUpData.user) {
+    const { count } = await supabase.from("profiles").select("id", { count: "exact", head: true });
+    if ((count ?? 0) <= 100) {
+      await awardBadge(supabase, signUpData.user.id, "early_adopter");
+    }
+  }
+
   if (signUpData.session) redirect("/dashboard");
   redirect(`/signup/check-email?email=${encodeURIComponent(email)}`);
 }

@@ -159,6 +159,15 @@ export type PostComment = {
   createdAt: string;
 };
 
+export type ProjectComment = {
+  id: string;
+  authorId: string;
+  authorName: string;
+  authorAvatar?: string | null;
+  body: string;
+  createdAt: string;
+};
+
 export type Post = {
   id: string;
   authorId: string;
