@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { loadMoreAuditLog } from "@/lib/actions/admin";
@@ -18,6 +18,7 @@ const ACTION_LABELS: Record<string, string> = {
   dismissed_project_report: "dismissed a report on",
   resolved_profile_report: "resolved a report on",
   dismissed_profile_report: "dismissed a report on",
+  change_role: "changed the role of",
 };
 
 export function AuditLogClient({
@@ -30,6 +31,25 @@ export function AuditLogClient({
   const [entries, setEntries] = useState(initialEntries);
   const [canLoadMore, setCanLoadMore] = useState(hasMore);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [query, setQuery] = useState("");
+  const [actionFilter, setActionFilter] = useState("all");
+
+  const actionTypes = useMemo(() => Array.from(new Set(entries.map((e) => e.action))).sort(), [entries]);
+
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return entries.filter((e) => {
+      if (actionFilter !== "all" && e.action !== actionFilter) return false;
+      if (!q) return true;
+      return (
+        e.adminName.toLowerCase().includes(q) ||
+        e.action.toLowerCase().includes(q) ||
+        e.targetType.toLowerCase().includes(q) ||
+        (e.targetId ?? "").toLowerCase().includes(q) ||
+        (e.detail ?? "").toLowerCase().includes(q)
+      );
+    });
+  }, [entries, query, actionFilter]);
 
   async function loadMore() {
     setLoadingMore(true);
@@ -44,15 +64,37 @@ export function AuditLogClient({
 
   return (
     <div className="mt-6 flex flex-col gap-3">
-      {entries.length === 0 && (
+      <div className="flex flex-wrap gap-3">
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search admin, action, or target..."
+          className="pv-border min-w-[240px] flex-1 rounded-full bg-white px-4 py-2 font-(family-name:--font-space-grotesk) text-sm text-[var(--color-ink)] placeholder:text-black/40"
+        />
+        <select
+          value={actionFilter}
+          onChange={(e) => setActionFilter(e.target.value)}
+          className="pv-border rounded-full bg-white px-4 py-2 font-(family-name:--font-space-mono) text-xs font-bold uppercase tracking-[0.03em] text-[var(--color-ink)]"
+        >
+          <option value="all">All actions</option>
+          {actionTypes.map((a) => (
+            <option key={a} value={a}>
+              {ACTION_LABELS[a] ?? a}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {visible.length === 0 && (
         <Card className="p-8 text-center" shadow="dark">
           <p className="font-(family-name:--font-space-grotesk) text-sm text-black/50">
-            No admin actions recorded yet.
+            {entries.length === 0 ? "No admin actions recorded yet." : "No entries match this search."}
           </p>
         </Card>
       )}
 
-      {entries.map((entry) => (
+      {visible.map((entry) => (
         <Card key={entry.id} className="flex items-center justify-between gap-4 p-4" shadow="dark">
           <p className="font-(family-name:--font-space-grotesk) text-sm text-[var(--color-ink)]">
             <span className="font-semibold">{entry.adminName}</span>{" "}

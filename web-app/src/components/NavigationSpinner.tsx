@@ -86,7 +86,7 @@ export function NavigationSpinner() {
             position: "absolute",
             inset: 0,
             borderRadius: 9999,
-            background: "conic-gradient(from 0deg, transparent 0%, #4F46E5 32%, transparent 58%)",
+            background: "conic-gradient(from 0deg, transparent 0%, #000000 32%, transparent 58%)",
             WebkitMask:
               "radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 5px))",
             mask: "radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 5px))",

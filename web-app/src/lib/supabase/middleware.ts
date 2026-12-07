@@ -8,6 +8,18 @@ const MARKETING_HOST = "provah.live";
 const APP_HOST = "app.provah.live";
 const ADMIN_HOST = "admin.provah.live";
 
+// Every physical /admin/<segment> page, addressed at its own root on the
+// admin host (admin.provah.live/users, not /admin/users).
+const ADMIN_SEGMENTS = [
+  "dashboard",
+  "review-queue",
+  "reports",
+  "professionals",
+  "users",
+  "analytics",
+  "audit-log",
+];
+
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
 
@@ -67,18 +79,31 @@ export async function updateSession(request: NextRequest) {
     rawPathname === "/login/mfa" ||
     rawPathname === "/forgot-password" ||
     rawPathname.startsWith("/auth/");
+
+  // Anything else on this host that isn't one of the admin panel's own
+  // pages — a report's "view project"/"view profile" link, a future
+  // in-admin "Message" button landing on /messages/:id, "Exit admin" to
+  // /discover — belongs to the regular app, which doesn't exist under this
+  // subdomain at all. Send it across to app.provah.live instead of letting
+  // it fall into the /admin/* rewrite below and 404.
+  const isKnownAdminRoute =
+    rawPathname === "/" ||
+    rawPathname.startsWith("/admin") ||
+    ADMIN_SEGMENTS.some((seg) => rawPathname === `/${seg}` || rawPathname.startsWith(`/${seg}/`));
+
+  if (onAdminHost && !isAdminAuthRoute && !isKnownAdminRoute) {
+    return NextResponse.redirect(new URL(`https://${APP_HOST}${rawPathname}${search}`));
+  }
+
   const needsAdminRewrite = onAdminHost && !isAdminAuthRoute && !rawPathname.startsWith("/admin");
   const pathname = needsAdminRewrite ? `/admin${rawPathname === "/" ? "" : rawPathname}` : rawPathname;
 
-  // There's no /admin index page — "Review queue" is the de facto home
-  // (same page AdminNav's own logo links back to) — land there instead of
-  // 404ing on a bare /admin or admin.provah.live/. Also catches
-  // /admin/dashboard specifically: every post-login redirect in
-  // src/lib/actions/auth.ts targets /dashboard, which becomes /admin/dashboard
-  // once rewritten on this host, and that page doesn't exist either.
-  if (pathname === "/admin" || (onAdminHost && pathname === "/admin/dashboard")) {
+  // There's no page at exactly "/admin" itself (the real pages are its
+  // subpaths) — land on the dashboard instead of 404ing on a bare /admin or
+  // admin.provah.live/.
+  if (pathname === "/admin") {
     const url = request.nextUrl.clone();
-    url.pathname = onAdminHost ? "/review-queue" : "/admin/review-queue";
+    url.pathname = onAdminHost ? "/dashboard" : "/admin/dashboard";
     return NextResponse.redirect(url);
   }
 

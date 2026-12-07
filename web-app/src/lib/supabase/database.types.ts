@@ -893,13 +893,14 @@ export type Database = {
     }
     Functions: {
       admin_list_profiles: {
-        Args: { p_limit?: number; p_offset?: number }
+        Args: { p_limit?: number; p_offset?: number; p_search?: string }
         Returns: {
           company: string
           created_at: string
           email: string
           field_of_study: string
           id: string
+          last_seen_at: string | null
           name: string
           role: string
           suspended: boolean

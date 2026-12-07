@@ -7,8 +7,19 @@ import { requireRole } from "@/lib/auth";
 
 export default async function AdminAnalyticsPage() {
   await requireRole("admin");
-  const { students, professionals, approvalRate, pending, avgTurnaroundDays, signupsByWeek } =
-    await getAdminAnalytics();
+  const {
+    students,
+    professionals,
+    approvalRate,
+    pending,
+    avgTurnaroundDays,
+    signupsByWeek,
+    totalProjects,
+    publishRate,
+    avgViewsPerProject,
+    topUniversities,
+    topFields,
+  } = await getAdminAnalytics();
 
   const maxSignups = Math.max(1, ...signupsByWeek.map((w) => w.students + w.professionals));
 
@@ -72,17 +83,89 @@ export default async function AdminAnalyticsPage() {
           </div>
         </Card>
 
-        <Card className="mt-6 p-6 sm:p-8" shadow="dark">
-          <h2 className="font-(family-name:--font-space-mono) text-xs font-bold uppercase tracking-[0.05em] text-black/40">
-            Review turnaround
-          </h2>
-          <p className="mt-3 font-(family-name:--font-space-grotesk) text-2xl font-bold text-[var(--color-ink)]">
-            {avgTurnaroundDays.toFixed(1)} days
-          </p>
-          <p className="mt-1 font-(family-name:--font-space-grotesk) text-sm text-black/50">
-            Average time from submission to a published/rejected decision.
-          </p>
-        </Card>
+        <div className="mt-6 grid gap-6 sm:grid-cols-2">
+          <Card className="p-6 sm:p-8" shadow="dark">
+            <h2 className="font-(family-name:--font-space-mono) text-xs font-bold uppercase tracking-[0.05em] text-black/40">
+              Review turnaround
+            </h2>
+            <p className="mt-3 font-(family-name:--font-space-grotesk) text-2xl font-bold text-[var(--color-ink)]">
+              {avgTurnaroundDays.toFixed(1)} days
+            </p>
+            <p className="mt-1 font-(family-name:--font-space-grotesk) text-sm text-black/50">
+              Average time from submission to a published/rejected decision.
+            </p>
+          </Card>
+
+          <Card className="p-6 sm:p-8" shadow="dark">
+            <h2 className="font-(family-name:--font-space-mono) text-xs font-bold uppercase tracking-[0.05em] text-black/40">
+              Student engagement
+            </h2>
+            <div className="mt-3 grid grid-cols-2 gap-4">
+              <div>
+                <p className="font-(family-name:--font-space-grotesk) text-2xl font-bold text-[var(--color-ink)]">
+                  {totalProjects}
+                </p>
+                <p className="font-(family-name:--font-space-grotesk) text-xs text-black/50">Projects submitted</p>
+              </div>
+              <div>
+                <p className="font-(family-name:--font-space-grotesk) text-2xl font-bold text-[var(--color-ink)]">
+                  {publishRate}%
+                </p>
+                <p className="font-(family-name:--font-space-grotesk) text-xs text-black/50">Publish rate</p>
+              </div>
+              <div>
+                <p className="font-(family-name:--font-space-grotesk) text-2xl font-bold text-[var(--color-ink)]">
+                  {avgViewsPerProject}
+                </p>
+                <p className="font-(family-name:--font-space-grotesk) text-xs text-black/50">Avg. views/project</p>
+              </div>
+            </div>
+          </Card>
+        </div>
+
+        <div className="mt-6 grid gap-6 sm:grid-cols-2">
+          <Card className="p-6 sm:p-8" shadow="dark">
+            <h2 className="font-(family-name:--font-space-mono) text-xs font-bold uppercase tracking-[0.05em] text-black/40">
+              Top universities
+            </h2>
+            <div className="mt-4 flex flex-col gap-2">
+              {topUniversities.length === 0 && (
+                <p className="font-(family-name:--font-space-grotesk) text-sm text-black/50">Not enough data yet.</p>
+              )}
+              {topUniversities.map((u) => (
+                <div key={u.label} className="flex items-center justify-between gap-3">
+                  <span className="font-(family-name:--font-space-grotesk) text-sm text-[var(--color-ink)]">
+                    {u.label}
+                  </span>
+                  <span className="font-(family-name:--font-space-mono) text-xs font-bold text-black/50">
+                    {u.count}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </Card>
+
+          <Card className="p-6 sm:p-8" shadow="dark">
+            <h2 className="font-(family-name:--font-space-mono) text-xs font-bold uppercase tracking-[0.05em] text-black/40">
+              Top fields of study
+            </h2>
+            <div className="mt-4 flex flex-col gap-2">
+              {topFields.length === 0 && (
+                <p className="font-(family-name:--font-space-grotesk) text-sm text-black/50">Not enough data yet.</p>
+              )}
+              {topFields.map((f) => (
+                <div key={f.label} className="flex items-center justify-between gap-3">
+                  <span className="font-(family-name:--font-space-grotesk) text-sm text-[var(--color-ink)]">
+                    {f.label}
+                  </span>
+                  <span className="font-(family-name:--font-space-mono) text-xs font-bold text-black/50">
+                    {f.count}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </Card>
+        </div>
       </main>
     </div>
   );

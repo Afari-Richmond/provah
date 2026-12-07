@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, useTransition } from "react";
+import { useId, useMemo, useState, useTransition } from "react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
@@ -11,8 +11,21 @@ export function ReviewQueueClient({ initialQueue }: { initialQueue: Project[] })
   const [queue, setQueue] = useState(initialQueue);
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [reason, setReason] = useState("");
+  const [query, setQuery] = useState("");
   const [, startTransition] = useTransition();
   const titleId = useId();
+
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return queue;
+    return queue.filter(
+      (p) =>
+        p.title.toLowerCase().includes(q) ||
+        p.studentName.toLowerCase().includes(q) ||
+        p.university.toLowerCase().includes(q) ||
+        p.field.toLowerCase().includes(q),
+    );
+  }, [queue, query]);
 
   function approve(id: string) {
     setQueue((q) => q.filter((p) => p.id !== id));
@@ -34,6 +47,16 @@ export function ReviewQueueClient({ initialQueue }: { initialQueue: Project[] })
         {queue.length} project{queue.length === 1 ? "" : "s"} waiting on a decision.
       </p>
 
+      {queue.length > 0 && (
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search by title, student, university, or field..."
+          className="pv-border mt-4 w-full rounded-full bg-white px-4 py-2 font-(family-name:--font-space-grotesk) text-sm text-[var(--color-ink)] placeholder:text-black/40"
+        />
+      )}
+
       <div className="mt-8 flex flex-col gap-4">
         {queue.length === 0 && (
           <Card className="p-8 text-center" shadow="dark">
@@ -43,7 +66,13 @@ export function ReviewQueueClient({ initialQueue }: { initialQueue: Project[] })
           </Card>
         )}
 
-        {queue.map((project) => (
+        {queue.length > 0 && visible.length === 0 && (
+          <Card className="p-8 text-center" shadow="dark">
+            <p className="font-(family-name:--font-space-grotesk) text-sm text-black/50">No matches for &quot;{query}&quot;.</p>
+          </Card>
+        )}
+
+        {visible.map((project) => (
           <Card key={project.id} className="p-6" shadow="dark">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>

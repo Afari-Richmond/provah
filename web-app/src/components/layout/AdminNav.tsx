@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { TopDecor } from "./TopDecor";
 import { Logo } from "./Logo";
+import { AdminGlobalSearch } from "@/components/admin/AdminGlobalSearch";
 
 const links = [
+  { href: "/admin/dashboard", label: "Dashboard" },
   { href: "/admin/review-queue", label: "Review queue" },
   { href: "/admin/reports", label: "Reports" },
   { href: "/admin/professionals", label: "Professionals" },
@@ -23,7 +25,7 @@ export function AdminNav({ active }: { active?: string }) {
       <TopDecor />
       <div className="flex items-center justify-between border-b border-[var(--color-border)] px-6 py-4 sm:px-10">
         <div className="flex items-center gap-10">
-          <Logo href="/admin/review-queue" />
+          <Logo href="/admin/dashboard" />
           <span className="pv-border rounded-full bg-[var(--color-ink)] px-3 py-1 font-(family-name:--font-space-mono) text-[10px] font-bold uppercase tracking-[0.05em] text-white">
             Admin
           </span>
@@ -44,12 +46,15 @@ export function AdminNav({ active }: { active?: string }) {
             ))}
           </nav>
         </div>
-        <Link
-          href="/discover"
-          className="font-(family-name:--font-space-mono) text-xs font-bold uppercase tracking-[0.05em] text-black/60 hover:text-[var(--color-ink)]"
-        >
-          Exit admin
-        </Link>
+        <div className="flex items-center gap-6">
+          <AdminGlobalSearch />
+          <Link
+            href="/discover"
+            className="shrink-0 font-(family-name:--font-space-mono) text-xs font-bold uppercase tracking-[0.05em] text-black/60 hover:text-[var(--color-ink)]"
+          >
+            Exit admin
+          </Link>
+        </div>
       </div>
     </header>
   );

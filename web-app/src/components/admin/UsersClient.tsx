@@ -1,16 +1,31 @@
 "use client";
 
-import { useId, useMemo, useState, useTransition } from "react";
+import { useId, useMemo, useRef, useState, useTransition } from "react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Avatar } from "@/components/ui/Avatar";
 import { Chip } from "@/components/ui/Badge";
 import { Modal } from "@/components/ui/Modal";
-import { toggleUserSuspension, bulkSetUserSuspension, loadMoreAdminUsers } from "@/lib/actions/admin";
+import { UserDetailModal } from "./UserDetailModal";
+import {
+  toggleUserSuspension,
+  bulkSetUserSuspension,
+  loadMoreAdminUsers,
+  searchAdminUsers,
+} from "@/lib/actions/admin";
+import { downloadCsv } from "@/lib/csv";
 import type { AdminUser } from "@/lib/data/admin";
 
 type Filter = "all" | "student" | "professional";
 type BulkAction = { suspend: boolean; ids: string[] } | null;
+
+function exportUsers(rows: AdminUser[]) {
+  downloadCsv(
+    `provah-users-${new Date().toISOString().slice(0, 10)}.csv`,
+    ["Name", "Email", "Role", "Detail", "Status", "Verified", "Joined"],
+    rows.map((u) => [u.name, u.email, u.role, u.detail, u.status, u.verified ? "yes" : "no", u.createdAt]),
+  );
+}
 
 export function UsersClient({
   initialUsers,
@@ -24,14 +39,37 @@ export function UsersClient({
   const [loadingMore, setLoadingMore] = useState(false);
   const [filter, setFilter] = useState<Filter>("all");
   const [target, setTarget] = useState<AdminUser | null>(null);
+  const [detailUser, setDetailUser] = useState<AdminUser | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkAction, setBulkAction] = useState<BulkAction>(null);
+  const [query, setQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<AdminUser[] | null>(null);
+  const [searching, setSearching] = useState(false);
   const [, startTransition] = useTransition();
   const titleId = useId();
   const bulkTitleId = useId();
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const visible = users.filter((u) => filter === "all" || u.role === filter);
-  const selectedUsers = useMemo(() => users.filter((u) => selected.has(u.id)), [users, selected]);
+  function handleQueryChange(value: string) {
+    setQuery(value);
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    const q = value.trim();
+    if (!q) {
+      setSearchResults(null);
+      setSearching(false);
+      return;
+    }
+    setSearching(true);
+    debounceRef.current = setTimeout(() => {
+      searchAdminUsers(q)
+        .then((results) => setSearchResults(results))
+        .finally(() => setSearching(false));
+    }, 300);
+  }
+
+  const source = searchResults ?? users;
+  const visible = source.filter((u) => filter === "all" || u.role === filter);
+  const selectedUsers = useMemo(() => source.filter((u) => selected.has(u.id)), [source, selected]);
   const selectedActiveIds = selectedUsers.filter((u) => u.status === "active").map((u) => u.id);
   const selectedSuspendedIds = selectedUsers.filter((u) => u.status === "suspended").map((u) => u.id);
 
@@ -66,14 +104,15 @@ export function UsersClient({
     }
   }
 
+  function applyStatusChange(id: string, status: AdminUser["status"]) {
+    setUsers((list) => list.map((u) => (u.id === id ? { ...u, status } : u)));
+    setSearchResults((list) => (list ? list.map((u) => (u.id === id ? { ...u, status } : u)) : list));
+  }
+
   function confirmToggle() {
     if (!target) return;
     const nextSuspended = target.status === "active";
-    setUsers((list) =>
-      list.map((u) =>
-        u.id === target.id ? { ...u, status: nextSuspended ? "suspended" : "active" } : u,
-      ),
-    );
+    applyStatusChange(target.id, nextSuspended ? "suspended" : "active");
     startTransition(() => toggleUserSuspension(target.id, nextSuspended));
     setTarget(null);
   }
@@ -81,9 +120,7 @@ export function UsersClient({
   function confirmBulk() {
     if (!bulkAction) return;
     const { suspend, ids } = bulkAction;
-    setUsers((list) =>
-      list.map((u) => (ids.includes(u.id) ? { ...u, status: suspend ? "suspended" : "active" } : u)),
-    );
+    for (const id of ids) applyStatusChange(id, suspend ? "suspended" : "active");
     setSelected(new Set());
     setBulkAction(null);
     startTransition(() => bulkSetUserSuspension(ids, suspend));
@@ -91,7 +128,20 @@ export function UsersClient({
 
   return (
     <>
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+      <div className="mt-6 flex flex-wrap items-center gap-3">
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => handleQueryChange(e.target.value)}
+          placeholder="Search by name or email..."
+          className="pv-border min-w-[240px] flex-1 rounded-full bg-white px-4 py-2 font-(family-name:--font-space-grotesk) text-sm text-[var(--color-ink)] placeholder:text-black/40"
+        />
+        <Button variant="secondary" onClick={() => exportUsers(visible)}>
+          Export CSV
+        </Button>
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex gap-2">
           <Chip active={filter === "all"} onClick={() => setFilter("all")}>
             All
@@ -145,7 +195,7 @@ export function UsersClient({
         {visible.length === 0 && (
           <Card className="p-8 text-center" shadow="dark">
             <p className="font-(family-name:--font-space-grotesk) text-sm text-black/50">
-              No users match this filter. Try &quot;All&quot;.
+              {searching ? "Searching..." : 'No users match. Try "All" or a different search.'}
             </p>
           </Card>
         )}
@@ -159,25 +209,31 @@ export function UsersClient({
                 aria-label={`Select ${u.name}`}
                 className="h-4 w-4 shrink-0 rounded border-2 border-[var(--color-ink)]/20 accent-[var(--color-primary)]"
               />
-              <Avatar name={u.name} seed={u.id} size={44} />
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="font-(family-name:--font-space-grotesk) text-sm font-semibold text-[var(--color-ink)]">
-                    {u.name}
-                  </span>
-                  <span className="rounded-full bg-[var(--color-surface)] px-2 py-0.5 font-(family-name:--font-space-mono) text-[10px] font-bold uppercase tracking-[0.03em] text-black/50">
-                    {u.role}
-                  </span>
-                  {u.status === "suspended" && (
-                    <span className="rounded-full bg-[var(--color-danger)]/10 px-2 py-0.5 font-(family-name:--font-space-mono) text-[10px] font-bold uppercase tracking-[0.03em] text-[var(--color-danger)]">
-                      Suspended
+              <button
+                type="button"
+                onClick={() => setDetailUser(u)}
+                className="flex items-center gap-4 text-left"
+              >
+                <Avatar name={u.name} seed={u.id} size={44} />
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-(family-name:--font-space-grotesk) text-sm font-semibold text-[var(--color-ink)] hover:underline">
+                      {u.name}
                     </span>
-                  )}
+                    <span className="rounded-full bg-[var(--color-surface)] px-2 py-0.5 font-(family-name:--font-space-mono) text-[10px] font-bold uppercase tracking-[0.03em] text-black/50">
+                      {u.role}
+                    </span>
+                    {u.status === "suspended" && (
+                      <span className="rounded-full bg-[var(--color-danger)]/10 px-2 py-0.5 font-(family-name:--font-space-mono) text-[10px] font-bold uppercase tracking-[0.03em] text-[var(--color-danger)]">
+                        Suspended
+                      </span>
+                    )}
+                  </div>
+                  <p className="font-(family-name:--font-space-grotesk) text-xs text-black/50">
+                    {u.detail} · {u.email}
+                  </p>
                 </div>
-                <p className="font-(family-name:--font-space-grotesk) text-xs text-black/50">
-                  {u.detail} · {u.email}
-                </p>
-              </div>
+              </button>
             </div>
             <Button
               variant="secondary"
@@ -190,13 +246,15 @@ export function UsersClient({
         ))}
       </div>
 
-      {canLoadMore && (
+      {canLoadMore && !searchResults && (
         <div className="mt-6 flex justify-center">
           <Button variant="secondary" onClick={loadMore} loading={loadingMore}>
             {loadingMore ? "Loading..." : "Load more"}
           </Button>
         </div>
       )}
+
+      <UserDetailModal user={detailUser} onClose={() => setDetailUser(null)} />
 
       <Modal open={Boolean(target)} onClose={() => setTarget(null)} labelledBy={titleId}>
         {target && (

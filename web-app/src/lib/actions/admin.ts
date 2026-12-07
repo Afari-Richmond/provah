@@ -3,12 +3,59 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/auth";
-import { getAllUsersForAdmin, ADMIN_USERS_PAGE_SIZE, getAuditLog, AUDIT_LOG_PAGE_SIZE } from "@/lib/data/admin";
+import {
+  getAllUsersForAdmin,
+  ADMIN_USERS_PAGE_SIZE,
+  getAuditLog,
+  AUDIT_LOG_PAGE_SIZE,
+  getAdminUserDetail,
+  searchAdmin,
+  type AdminUser,
+} from "@/lib/data/admin";
 import { logAdminAction } from "@/lib/auditLog";
 
 export async function loadMoreAdminUsers(offset: number) {
   await requireRole("admin");
   return getAllUsersForAdmin({ limit: ADMIN_USERS_PAGE_SIZE, offset });
+}
+
+export async function searchAdminUsers(query: string) {
+  await requireRole("admin");
+  if (!query.trim()) return getAllUsersForAdmin({ limit: ADMIN_USERS_PAGE_SIZE });
+  return getAllUsersForAdmin({ limit: ADMIN_USERS_PAGE_SIZE, search: query });
+}
+
+export async function loadAdminUserDetail(userId: string, role: AdminUser["role"]) {
+  await requireRole("admin");
+  return getAdminUserDetail(userId, role);
+}
+
+export async function searchAdminGlobal(query: string) {
+  await requireRole("admin");
+  return searchAdmin(query);
+}
+
+export async function changeUserRole(userId: string, newRole: "student" | "professional" | "admin") {
+  const admin = await requireRole("admin");
+  const supabase = await createClient();
+
+  const { data: target } = await supabase.from("profiles").select("role").eq("id", userId).single();
+  if (!target) throw new Error("User not found");
+
+  if (target.role === "admin" && newRole !== "admin") {
+    const { count } = await supabase
+      .from("profiles")
+      .select("id", { count: "exact", head: true })
+      .eq("role", "admin");
+    if ((count ?? 0) <= 1) {
+      throw new Error("Can't remove the last remaining admin.");
+    }
+  }
+
+  await supabase.from("profiles").update({ role: newRole }).eq("id", userId);
+  await logAdminAction(supabase, admin.id, "change_role", "user", userId, `→ ${newRole}`);
+  revalidatePath("/admin/users");
+  revalidatePath("/admin/professionals");
 }
 
 export async function loadMoreAuditLog(offset: number) {

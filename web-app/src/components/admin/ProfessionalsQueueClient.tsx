@@ -1,18 +1,29 @@
 "use client";
 
-import { useId, useState, useTransition } from "react";
+import { useId, useMemo, useState, useTransition } from "react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Avatar } from "@/components/ui/Avatar";
 import { Modal } from "@/components/ui/Modal";
+import { UserDetailModal } from "./UserDetailModal";
 import { decideProfessionalVerification } from "@/lib/actions/admin";
 import type { AdminUser } from "@/lib/data/admin";
 
 export function ProfessionalsQueueClient({ initialQueue }: { initialQueue: AdminUser[] }) {
   const [queue, setQueue] = useState(initialQueue);
   const [declining, setDeclining] = useState<AdminUser | null>(null);
+  const [detailUser, setDetailUser] = useState<AdminUser | null>(null);
+  const [query, setQuery] = useState("");
   const [, startTransition] = useTransition();
   const titleId = useId();
+
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return queue;
+    return queue.filter(
+      (p) => p.name.toLowerCase().includes(q) || p.email.toLowerCase().includes(q) || p.detail.toLowerCase().includes(q),
+    );
+  }, [queue, query]);
 
   function verify(id: string) {
     setQueue((q) => q.filter((p) => p.id !== id));
@@ -29,6 +40,16 @@ export function ProfessionalsQueueClient({ initialQueue }: { initialQueue: Admin
 
   return (
     <div className="mt-8 flex flex-col gap-4">
+      {queue.length > 0 && (
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search pending professionals..."
+          className="pv-border rounded-full bg-white px-4 py-2 font-(family-name:--font-space-grotesk) text-sm text-[var(--color-ink)] placeholder:text-black/40"
+        />
+      )}
+
       {queue.length === 0 && (
         <Card className="p-8 text-center" shadow="dark">
           <p className="font-(family-name:--font-space-grotesk) text-sm text-black/50">
@@ -37,18 +58,24 @@ export function ProfessionalsQueueClient({ initialQueue }: { initialQueue: Admin
         </Card>
       )}
 
-      {queue.map((p) => (
+      {queue.length > 0 && visible.length === 0 && (
+        <Card className="p-8 text-center" shadow="dark">
+          <p className="font-(family-name:--font-space-grotesk) text-sm text-black/50">No matches for &quot;{query}&quot;.</p>
+        </Card>
+      )}
+
+      {visible.map((p) => (
         <Card key={p.id} className="flex items-center justify-between gap-4 p-5" shadow="dark">
-          <div className="flex items-center gap-4">
+          <button type="button" onClick={() => setDetailUser(p)} className="flex items-center gap-4 text-left">
             <Avatar name={p.name} seed={p.id} size={48} />
             <div>
-              <p className="font-(family-name:--font-space-grotesk) text-sm font-semibold text-[var(--color-ink)]">
+              <p className="font-(family-name:--font-space-grotesk) text-sm font-semibold text-[var(--color-ink)] hover:underline">
                 {p.name}
               </p>
               <p className="font-(family-name:--font-space-grotesk) text-xs text-black/50">{p.detail}</p>
               <p className="font-(family-name:--font-space-mono) text-xs text-black/60">{p.email}</p>
             </div>
-          </div>
+          </button>
           <div className="flex shrink-0 gap-3">
             <Button
               variant="secondary"
@@ -63,6 +90,8 @@ export function ProfessionalsQueueClient({ initialQueue }: { initialQueue: Admin
           </div>
         </Card>
       ))}
+
+      <UserDetailModal user={detailUser} onClose={() => setDetailUser(null)} />
 
       <Modal open={Boolean(declining)} onClose={() => setDeclining(null)} labelledBy={titleId}>
         {declining && (

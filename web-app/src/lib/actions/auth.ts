@@ -148,7 +148,27 @@ export async function resetPassword(
 
   const { error } = await supabase.auth.updateUser({ password });
   if (error) return { error: error.message };
-  redirect("/dashboard");
+
+  // The recovery link signs the browser in on its own (so updateUser has a
+  // session to act on) — but auto-continuing straight into the dashboard
+  // from that recovery session means anyone with the email link also gets
+  // an authenticated session for free. Drop it and send them back to log in
+  // with the password they just set, same cookie cleanup as logOut().
+  await supabase.auth.signOut();
+  const cookieStore = await cookies();
+  for (const { name } of cookieStore.getAll()) {
+    if (!name.startsWith("sb-")) continue;
+    cookieStore.set(name, "", { expires: new Date(0), path: "/" });
+    if (process.env.NEXT_PUBLIC_COOKIE_DOMAIN) {
+      cookieStore.set(name, "", {
+        expires: new Date(0),
+        path: "/",
+        domain: process.env.NEXT_PUBLIC_COOKIE_DOMAIN,
+      });
+    }
+  }
+
+  redirect("/login?reset=success");
 }
 
 export async function logOut() {

@@ -14,6 +14,7 @@ export function LoginForm({ isAdmin = false }: { isAdmin?: boolean }) {
   const [state, formAction, pending] = useActionState(logIn, initialState);
   const searchParams = useSearchParams();
   const confirmationFailed = searchParams.get("error") === "confirmation_failed";
+  const resetSuccess = searchParams.get("reset") === "success";
 
   return (
     <AuthShell
@@ -42,6 +43,11 @@ export function LoginForm({ isAdmin = false }: { isAdmin?: boolean }) {
             That confirmation link is invalid or expired. Log in to request a new one.
           </p>
         )}
+        {resetSuccess && (
+          <p role="status" className="font-(family-name:--font-space-grotesk) text-sm text-[var(--color-success)]">
+            Password updated. Log in with your new password.
+          </p>
+        )}
         <TextField
           label="Email"
           name="email"
@@ -66,12 +72,18 @@ export function LoginForm({ isAdmin = false }: { isAdmin?: boolean }) {
         )}
 
         <div className="flex items-center justify-end">
-          <Link
-            href="/forgot-password"
-            className="font-(family-name:--font-space-grotesk) text-sm font-semibold text-[var(--color-primary)]"
-          >
-            Forgot password?
-          </Link>
+          {isAdmin ? (
+            <p className="font-(family-name:--font-space-grotesk) text-xs text-black/50">
+              Locked out? Contact another admin to reset your access.
+            </p>
+          ) : (
+            <Link
+              href="/forgot-password"
+              className="font-(family-name:--font-space-grotesk) text-sm font-semibold text-[var(--color-primary)]"
+            >
+              Forgot password?
+            </Link>
+          )}
         </div>
 
         <Button type="submit" variant="primary" className="mt-2 w-full" loading={pending}>
