@@ -9,13 +9,41 @@ export function AuthShell({
   subtitle,
   footer,
   children,
+  centered = false,
 }: {
   eyebrow: string;
   title: string;
   subtitle: string;
   footer: ReactNode;
   children: ReactNode;
+  centered?: boolean;
 }) {
+  if (centered) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center px-6 py-10">
+        <div className="mx-auto w-full max-w-sm">
+          <div className="mx-auto w-fit">
+            <Logo href="/login" />
+          </div>
+
+          <div className="mt-10 flex flex-col">
+            <Eyebrow>{eyebrow}</Eyebrow>
+            <h1 className="mt-4 font-(family-name:--font-unbounded) text-[28px] font-bold leading-[1.15] tracking-[-0.5px] text-[var(--color-ink)]">
+              {title}
+            </h1>
+            <p className="mt-3 font-(family-name:--font-space-grotesk) text-[15px] leading-7 text-black/60">
+              {subtitle}
+            </p>
+
+            <div className="mt-8">{children}</div>
+          </div>
+
+          <div className="mt-10">{footer}</div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
       {/* Left: full-bleed image */}

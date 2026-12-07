@@ -63,7 +63,10 @@ export async function updateSession(request: NextRequest) {
   // rewritten transparently further down rather than redirected (keeps the
   // clean URL), but auth routes still need to resolve to their real pages.
   const isAdminAuthRoute =
-    rawPathname === "/login" || rawPathname === "/login/mfa" || rawPathname.startsWith("/auth/");
+    rawPathname === "/login" ||
+    rawPathname === "/login/mfa" ||
+    rawPathname === "/forgot-password" ||
+    rawPathname.startsWith("/auth/");
   const needsAdminRewrite = onAdminHost && !isAdminAuthRoute && !rawPathname.startsWith("/admin");
   const pathname = needsAdminRewrite ? `/admin${rawPathname === "/" ? "" : rawPathname}` : rawPathname;
 
