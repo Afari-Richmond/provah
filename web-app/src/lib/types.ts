@@ -104,6 +104,17 @@ export type Conversation = {
   unread: boolean;
 };
 
+// How long after sending a message can still be edited — same 15-minute
+// window WhatsApp uses. Shared by the client (to show/hide the edit action)
+// and the server action (which is the one that actually enforces it).
+export const MESSAGE_EDIT_WINDOW_MS = 15 * 60 * 1000;
+
+export type MessageReaction = {
+  emoji: string;
+  count: number;
+  reactedByMe: boolean;
+};
+
 export type Message = {
   id: string;
   conversationId: string;
@@ -114,6 +125,10 @@ export type Message = {
   attachmentUrl?: string | null;
   attachmentType?: "image" | "file" | "sticker" | null;
   attachmentName?: string | null;
+  editedAt?: string | null;
+  replyToId?: string | null;
+  replyPreview?: { body: string; senderId: "me" | "them" } | null;
+  reactions?: MessageReaction[];
 };
 
 export type NotificationType =

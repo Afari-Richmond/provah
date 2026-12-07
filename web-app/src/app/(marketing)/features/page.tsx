@@ -482,19 +482,80 @@ export default function FeaturesPage() {
         </div>
       </div>
 
-      {/* Final CTA */}
-      <div style={{ padding: "0 32px 96px", textAlign: "center" }}>
+      {/* Final CTA — same band every other marketing page shows right
+          before its footer, since this page is hand-rolled (not a Framer
+          fragment) and never got either of those automatically. Marked with
+          PreFooterCta's own marker attribute so that globally-mounted
+          component (which inserts this exact band before any Framer
+          footer it finds) doesn't also insert a second one ahead of ours. */}
+      <div
+        data-provah-pre-footer-cta="true"
+        style={{ background: "#fff", padding: "96px 32px", textAlign: "center", borderTop: "1px solid #E5E5E5" }}
+      >
+        <span
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 10,
+            fontFamily: "'Space Mono', monospace",
+            fontSize: 13,
+            fontWeight: 700,
+            letterSpacing: "0.05em",
+            textTransform: "uppercase",
+            color: "#161616",
+          }}
+        >
+          <span style={{ width: 12, height: 12, background: "#FF7A30", flexShrink: 0 }} />
+          Submit now
+        </span>
+        <h2
+          style={{
+            margin: "16px auto 0",
+            maxWidth: 640,
+            fontFamily: "'Unbounded', sans-serif",
+            fontWeight: 700,
+            fontSize: "clamp(28px, 4vw, 40px)",
+            lineHeight: 1.25,
+            color: "#161216",
+          }}
+        >
+          Your final year project shouldn&apos;t{" "}
+          <span style={{ position: "relative", display: "inline-block" }}>
+            end with a grade.
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 220 20"
+              style={{ position: "absolute", left: -4, right: -4, bottom: -6, width: "calc(100% + 8px)", height: 16 }}
+            >
+              <path d="M4 12c40-8 160-8 212 2" stroke="#FF7A30" strokeWidth={7} strokeLinecap="round" fill="none" />
+            </svg>
+          </span>
+        </h2>
+        <p
+          style={{
+            margin: "24px auto 0",
+            maxWidth: 520,
+            fontFamily: "'Space Grotesk', sans-serif",
+            fontSize: 16,
+            lineHeight: 1.6,
+            color: "rgba(22,18,22,0.6)",
+          }}
+        >
+          It takes minutes to submit, and every project is reviewed within days. No fees, no gatekeeping,
+          ever.
+        </p>
         <Link
           href="/signup"
           style={{
             display: "inline-flex",
             alignItems: "center",
             gap: 8,
+            marginTop: 32,
             padding: "16px 32px",
             borderRadius: 999,
             border: "3px solid #161616",
             background: "#FFA800",
-            color: "#161616",
+            color: "#161216",
             boxShadow: "6px 6px 0 #161616",
             textDecoration: "none",
             fontFamily: "'Space Mono', monospace",
@@ -504,9 +565,75 @@ export default function FeaturesPage() {
             letterSpacing: "0.03em",
           }}
         >
-          Join Provah today →
+          Submit your project
         </Link>
       </div>
+
+      {/* Footer — matches the one every Framer-exported marketing page
+          already has (via FooterFixes), since this page doesn't come from
+          a Framer fragment and so never gets it patched in automatically. */}
+      <footer style={{ background: "#161221", padding: "48px 32px", textAlign: "center" }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/images/provah-logo-white.png" alt="Provah" width={148} style={{ margin: "0 auto", height: "auto" }} />
+        <nav
+          style={{
+            marginTop: 28,
+            display: "flex",
+            flexWrap: "wrap",
+            justifyContent: "center",
+            gap: 28,
+            fontFamily: "'Space Mono', monospace",
+            fontSize: 13,
+            fontWeight: 700,
+            textTransform: "uppercase",
+            letterSpacing: "0.03em",
+          }}
+        >
+          <Link href="/" style={{ color: "#fff", textDecoration: "none" }}>
+            Home
+          </Link>
+          <Link href="/categories" style={{ color: "#fff", textDecoration: "none" }}>
+            Categories
+          </Link>
+          <Link href="/showcase" style={{ color: "#fff", textDecoration: "none" }}>
+            Showcase
+          </Link>
+          <Link href="/how-it-works" style={{ color: "#fff", textDecoration: "none" }}>
+            How it works
+          </Link>
+          <Link href="/about" style={{ color: "#fff", textDecoration: "none" }}>
+            About
+          </Link>
+        </nav>
+        <p
+          // FooterFixes (mounted globally for the Framer-exported marketing
+          // pages) matches any paragraph containing "Built by students" and
+          // rebuilds it, assuming it's an unprocessed Framer footer — this
+          // marker is the same one it uses to recognize "already done" and
+          // skip, so it doesn't double up this hand-rolled one.
+          data-provah-footer-line="true"
+          style={{
+            marginTop: 28,
+            fontFamily: "'Space Grotesk', sans-serif",
+            fontSize: 13,
+            color: "rgba(255,255,255,0.6)",
+          }}
+        >
+          <Link href="/privacy" style={{ color: "#FF7A30", textDecoration: "underline" }}>
+            Privacy
+          </Link>{" "}
+          · <Link href="/terms" style={{ color: "#FF7A30", textDecoration: "underline" }}>Terms</Link> · ©{" "}
+          {new Date().getFullYear()} Provah. Built by students, for the world to see. · Designed by{" "}
+          <a
+            href="https://www.designbalcony.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{ color: "#FF7A30", textDecoration: "underline" }}
+          >
+            Design Balcony
+          </a>
+        </p>
+      </footer>
     </div>
   );
 }

@@ -121,7 +121,7 @@ select:disabled,
   background: conic-gradient(
     from 0deg,
     transparent 0%,
-    var(--color-accent) 32%,
+    #4f46e5 32%,
     transparent 58%
   );
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 6px));

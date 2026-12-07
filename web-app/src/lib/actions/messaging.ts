@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireProfile } from "@/lib/auth";
 import { searchProfiles } from "@/lib/data/users";
 import { isBlockedEitherWay, getBlockedIds } from "@/lib/data/blocks";
+import { MESSAGE_EDIT_WINDOW_MS } from "@/lib/types";
 
 // Powers the "new message" compose search — a thin client-callable wrapper
 // around the server-only searchProfiles(), scoped to exclude yourself and
@@ -31,6 +32,7 @@ export async function sendMessage(
   conversationId: string,
   body: string,
   attachment?: { url: string; type: "image" | "file" | "sticker"; name?: string },
+  replyToId?: string,
 ) {
   const profile = await requireProfile();
   if (!body.trim() && !attachment) return;
@@ -55,6 +57,7 @@ export async function sendMessage(
     attachment_url: attachment?.url ?? null,
     attachment_type: attachment?.type ?? null,
     attachment_name: attachment?.name ?? null,
+    reply_to_id: replyToId ?? null,
   });
 
   if (error) throw new Error(error.message);
@@ -65,6 +68,57 @@ export async function sendMessage(
 
   revalidatePath(`/messages/${conversationId}`);
   revalidatePath("/messages");
+}
+
+export async function editMessage(messageId: string, body: string) {
+  const profile = await requireProfile();
+  const trimmed = body.trim();
+  if (!trimmed) throw new Error("Message can't be empty");
+  const supabase = await createClient();
+
+  const { data: existing } = await supabase
+    .from("messages")
+    .select("sender_id, created_at, conversation_id")
+    .eq("id", messageId)
+    .maybeSingle();
+  if (!existing || existing.sender_id !== profile.id) throw new Error("You can't edit this message");
+  if (Date.now() - new Date(existing.created_at).getTime() > MESSAGE_EDIT_WINDOW_MS) {
+    throw new Error("This message is too old to edit");
+  }
+
+  const { error } = await supabase
+    .from("messages")
+    .update({ body: trimmed, edited_at: new Date().toISOString() })
+    .eq("id", messageId);
+  if (error) throw new Error(error.message);
+
+  revalidatePath(`/messages/${existing.conversation_id}`);
+}
+
+export async function toggleReaction(messageId: string, emoji: string) {
+  const profile = await requireProfile();
+  const supabase = await createClient();
+
+  const { data: existing } = await supabase
+    .from("message_reactions")
+    .select("id, emoji")
+    .eq("message_id", messageId)
+    .eq("user_id", profile.id)
+    .maybeSingle();
+
+  if (existing && existing.emoji === emoji) {
+    await supabase.from("message_reactions").delete().eq("id", existing.id);
+    return { reacted: false };
+  }
+  if (existing) {
+    await supabase.from("message_reactions").update({ emoji }).eq("id", existing.id);
+    return { reacted: true };
+  }
+  const { error } = await supabase
+    .from("message_reactions")
+    .insert({ message_id: messageId, user_id: profile.id, emoji });
+  if (error) throw new Error(error.message);
+  return { reacted: true };
 }
 
 // Called directly from the conversation page's own render (not from a

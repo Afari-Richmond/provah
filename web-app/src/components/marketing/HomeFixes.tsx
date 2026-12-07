@@ -178,6 +178,33 @@ export function HomeFixes() {
         lowest.textContent = "Free Collaboration";
       }
 
+      // At narrower hero widths the "Student-built" ribbon and the circular
+      // "Pros welcome" stamp (both absolutely positioned with fixed pixel
+      // offsets, not ones that scale down with the shrinking hero image)
+      // close in on each other and overlap. Rather than chase the exact
+      // breakpoint, just detect the actual overlap and nudge the circle
+      // clear of it — self-correcting regardless of viewport width.
+      const topLeftRibbon = ribbons.find((p) => p.textContent?.trim() === "★ Student-built");
+      const heroCircle = document.querySelector<HTMLElement>('[data-provah-badge-overlay="true"]');
+      // Measured and applied exactly once: re-measuring after our own shift
+      // is already applied uses that shifted position as the new baseline
+      // (getBoundingClientRect reflects it), which made this oscillate —
+      // each pass "corrected" relative to an already-corrected position
+      // instead of the natural, unshifted layout. Nudged via margin-top,
+      // not transform — this element also carries its own decorative
+      // `rotate(...)` from Framer, re-applied on reconciliation, which
+      // fighting over the same `transform` property kept clobbering.
+      if (topLeftRibbon && heroCircle && heroCircle.dataset.provahNudged !== "true") {
+        const ribbonBox = topLeftRibbon.getBoundingClientRect();
+        const circleBox = heroCircle.getBoundingClientRect();
+        const overlapX = Math.min(ribbonBox.right, circleBox.right) - Math.max(ribbonBox.left, circleBox.left);
+        const overlapY = Math.min(ribbonBox.bottom, circleBox.bottom) - Math.max(ribbonBox.top, circleBox.top);
+        if (overlapX > 0 && overlapY > 0) {
+          heroCircle.dataset.provahNudged = "true";
+          heroCircle.style.marginTop = `-${overlapY + 12}px`;
+        }
+      }
+
       // The stat's value renders as an animated ring-shaped counter graphic,
       // not text, so there's no "0" to replace with a replacement string.
       // All four stats share the same component class, so scope the swap to
@@ -226,14 +253,14 @@ export function HomeFixes() {
           ];
           const row = document.createElement("div");
           row.style.cssText =
-            "display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-right:12px;";
+            "display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-right:14px;";
           for (const school of UNIVERSITY_LOGOS) {
             const badge = document.createElement("img");
             badge.src = school.src;
             badge.alt = school.name;
             badge.title = school.name;
             badge.style.cssText =
-              "height:28px;width:auto;max-width:44px;object-fit:contain;border-radius:6px;background:#fff;border:1px solid rgba(22,18,22,0.1);padding:2px;";
+              "height:40px;width:auto;max-width:64px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid rgba(22,18,22,0.1);padding:3px;";
             row.appendChild(badge);
           }
           stack.parentElement?.insertBefore(row, stack);
