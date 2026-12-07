@@ -11,10 +11,11 @@ import { BlockButton } from "@/components/profile/BlockButton";
 import { ReportProfileButton } from "@/components/profile/ReportProfileButton";
 import { AvailabilityBadge } from "@/components/profile/AvailabilityBadge";
 import { SkillEndorsements } from "@/components/profile/SkillEndorsements";
+import { MutualConnections } from "@/components/profile/MutualConnections";
 import { requireProfile } from "@/lib/auth";
 import { getProfileById } from "@/lib/data/users";
 import { getProjectsByStudent } from "@/lib/data/projects";
-import { getConnectionStatus, getConnectionCount } from "@/lib/data/connections";
+import { getConnectionStatus, getConnectionCount, getMutualConnections } from "@/lib/data/connections";
 import { getBlockDirection } from "@/lib/data/blocks";
 import { getSkillEndorsements } from "@/lib/data/endorsements";
 import { isRecentlyOnline } from "@/lib/presence";
@@ -35,11 +36,12 @@ export default async function PublicProfilePage({
 
   const canPitch = viewer.role === "student" && profile.role === "professional";
 
-  const [allProjects, connectionInfo, connectionCount, blockDirection, endorsements, viewerProjects] =
+  const [allProjects, connectionInfo, connectionCount, mutualConnections, blockDirection, endorsements, viewerProjects] =
     await Promise.all([
       profile.role === "student" ? getProjectsByStudent(profile.id) : Promise.resolve([]),
       getConnectionStatus(viewer.id, profile.id),
       getConnectionCount(profile.id),
+      getMutualConnections(viewer.id, profile.id),
       getBlockDirection(viewer.id, profile.id),
       getSkillEndorsements(profile.id, viewer.id),
       canPitch ? getProjectsByStudent(viewer.id) : Promise.resolve([]),
@@ -88,6 +90,7 @@ export default async function PublicProfilePage({
                   <AvailabilityBadge status={profile.availabilityStatus} />
                 </div>
               )}
+              <MutualConnections count={mutualConnections.count} sample={mutualConnections.sample} />
             </div>
           </div>
 

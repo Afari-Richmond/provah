@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Avatar } from "@/components/ui/Avatar";
 import { StatusPill } from "@/components/ui/Badge";
 import { Spinner } from "@/components/ui/Spinner";
+import { selectChevronStyle } from "@/components/ui/Field";
 import { timeAgo } from "@/lib/format";
 import { loadAdminUserDetail, changeUserRole } from "@/lib/actions/admin";
 import { startConversationWithUser } from "@/lib/actions/messaging";
@@ -122,7 +123,8 @@ export function UserDetailModal({
               <select
                 value={role}
                 onChange={(e) => saveRole(e.target.value as AdminUser["role"])}
-                className="pv-border rounded-full bg-white px-3 py-1.5 font-(family-name:--font-space-grotesk) text-xs font-semibold text-[var(--color-ink)]"
+                className="pv-border appearance-none rounded-full bg-white py-1.5 pl-3 pr-8 font-(family-name:--font-space-grotesk) text-xs font-semibold text-[var(--color-ink)]"
+                style={selectChevronStyle}
               >
                 <option value="student">Student</option>
                 <option value="professional">Professional</option>

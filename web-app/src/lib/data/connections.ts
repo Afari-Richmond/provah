@@ -78,6 +78,55 @@ export async function getPendingConnectionRequests(
     }));
 }
 
+export type MutualConnection = { id: string; name: string; avatarUrl: string | null };
+
+// Two small per-user connection lookups + a profile lookup for the sample
+// faces to show — cheap at this scale (a user's connection count is never
+// going to be large enough to make the in-memory intersection a concern),
+// and far simpler than expressing the intersection as a single SQL join
+// across a self-referencing many-to-many table.
+export async function getMutualConnections(
+  viewerId: string,
+  otherUserId: string,
+  sampleLimit = 3,
+): Promise<{ count: number; sample: MutualConnection[] }> {
+  if (viewerId === otherUserId) return { count: 0, sample: [] };
+  const supabase = await createClient();
+
+  const [{ data: viewerRows }, { data: otherRows }] = await Promise.all([
+    supabase
+      .from("connections")
+      .select("requester_id, recipient_id")
+      .eq("status", "accepted")
+      .or(`requester_id.eq.${viewerId},recipient_id.eq.${viewerId}`),
+    supabase
+      .from("connections")
+      .select("requester_id, recipient_id")
+      .eq("status", "accepted")
+      .or(`requester_id.eq.${otherUserId},recipient_id.eq.${otherUserId}`),
+  ]);
+
+  const counterpartOf = (userId: string, row: { requester_id: string; recipient_id: string }) =>
+    row.requester_id === userId ? row.recipient_id : row.requester_id;
+
+  const viewerConnectionIds = new Set((viewerRows ?? []).map((r) => counterpartOf(viewerId, r)));
+  const mutualIds = (otherRows ?? [])
+    .map((r) => counterpartOf(otherUserId, r))
+    .filter((id) => viewerConnectionIds.has(id));
+
+  if (mutualIds.length === 0) return { count: 0, sample: [] };
+
+  const { data: sampleProfiles } = await supabase
+    .from("profiles")
+    .select("id, name, avatar_url")
+    .in("id", mutualIds.slice(0, sampleLimit));
+
+  return {
+    count: mutualIds.length,
+    sample: (sampleProfiles ?? []).map((p) => ({ id: p.id, name: p.name, avatarUrl: p.avatar_url })),
+  };
+}
+
 export async function getConnections(userId: string) {
   const supabase = await createClient();
   const { data, error } = await supabase

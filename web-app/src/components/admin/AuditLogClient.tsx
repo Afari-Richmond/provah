@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
+import { selectChevronStyle } from "@/components/ui/Field";
 import { loadMoreAuditLog } from "@/lib/actions/admin";
 import { timeAgo } from "@/lib/format";
 import type { AuditLogEntry } from "@/lib/data/admin";
@@ -75,7 +76,8 @@ export function AuditLogClient({
         <select
           value={actionFilter}
           onChange={(e) => setActionFilter(e.target.value)}
-          className="pv-border rounded-full bg-white px-4 py-2 font-(family-name:--font-space-mono) text-xs font-bold uppercase tracking-[0.03em] text-[var(--color-ink)]"
+          className="pv-border appearance-none rounded-full bg-white py-2 pl-4 pr-9 font-(family-name:--font-space-mono) text-xs font-bold uppercase tracking-[0.03em] text-[var(--color-ink)]"
+          style={selectChevronStyle}
         >
           <option value="all">All actions</option>
           {actionTypes.map((a) => (

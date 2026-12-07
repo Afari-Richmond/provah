@@ -86,10 +86,10 @@ export function NavigationSpinner() {
             position: "absolute",
             inset: 0,
             borderRadius: 9999,
-            background: "conic-gradient(from 0deg, transparent 0%, #000000 32%, transparent 58%)",
+            background: "conic-gradient(from 0deg, transparent 0%, #ffa800 32%, transparent 58%)",
             WebkitMask:
-              "radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 5px))",
-            mask: "radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 5px))",
+              "radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px))",
+            mask: "radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px))",
             animation: "provah-nav-spin 1.15s linear infinite",
           }}
         />
