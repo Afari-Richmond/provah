@@ -72,6 +72,16 @@ export async function updateProfessionalProfile(input: {
 
 export async function updateAvatarUrl(url: string) {
   const profile = await requireProfile();
+
+  // uploadToBucket() always returns a public URL under the caller's own
+  // folder in the "avatars" bucket — reject anything else so this can't be
+  // used to set an arbitrary external image (or a URL pointing at someone
+  // else's uploaded file) as a profile photo shown across the whole app.
+  const expectedPrefix = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/avatars/${profile.id}/`;
+  if (!url.startsWith(expectedPrefix)) {
+    throw new Error("Invalid avatar URL");
+  }
+
   const supabase = await createClient();
   await supabase.from("profiles").update({ avatar_url: url }).eq("id", profile.id);
   revalidatePath("/profile");

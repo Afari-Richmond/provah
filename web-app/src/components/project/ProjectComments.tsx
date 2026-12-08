@@ -76,7 +76,7 @@ export function ProjectComments({
                   <span className="font-(family-name:--font-space-mono) text-[10px] text-black/40">
                     {timeAgo(c.createdAt)}
                   </span>
-                  {c.authorId === viewer.id && (
+                  {c.authorId === viewer.id && !c.id.startsWith("temp-") && (
                     <button
                       type="button"
                       onClick={() => remove(c.id)}

@@ -10,10 +10,34 @@ import { awardBadge } from "@/lib/badges";
 // request actually came in on — a hardcoded production URL would make every
 // reset link sent from local dev (or a preview deploy) point at production
 // instead, breaking the flow entirely for anyone not testing in prod itself.
+//
+// The incoming Host header is attacker-controlled (trivial to spoof on a
+// request to our own domain), so it's checked against an allowlist before
+// ever being used to build a link that gets emailed out — otherwise someone
+// could request a reset for a victim's email with a forged Host header and
+// have the victim's reset link point at an attacker-controlled domain.
+const ALLOWED_RESET_HOSTS = [
+  "provah.live",
+  "www.provah.live",
+  "app.provah.live",
+  "admin.provah.live",
+];
+
+function isAllowedHost(host: string) {
+  return (
+    ALLOWED_RESET_HOSTS.includes(host) ||
+    host === "localhost" ||
+    host.startsWith("localhost:") ||
+    host === "127.0.0.1" ||
+    host.startsWith("127.0.0.1:") ||
+    host.endsWith(".vercel.app")
+  );
+}
+
 async function getSiteUrl() {
   const h = await headers();
   const host = h.get("host");
-  if (host) {
+  if (host && isAllowedHost(host)) {
     const proto =
       h.get("x-forwarded-proto") ??
       (host.startsWith("localhost") || host.startsWith("127.0.0.1") ? "http" : "https");

@@ -50,17 +50,21 @@ export async function sendMessage(
     }
   }
 
-  const { error } = await supabase.from("messages").insert({
-    conversation_id: conversationId,
-    sender_id: profile.id,
-    body: body.trim() || null,
-    attachment_url: attachment?.url ?? null,
-    attachment_type: attachment?.type ?? null,
-    attachment_name: attachment?.name ?? null,
-    reply_to_id: replyToId ?? null,
-  });
+  const { data, error } = await supabase
+    .from("messages")
+    .insert({
+      conversation_id: conversationId,
+      sender_id: profile.id,
+      body: body.trim() || null,
+      attachment_url: attachment?.url ?? null,
+      attachment_type: attachment?.type ?? null,
+      attachment_name: attachment?.name ?? null,
+      reply_to_id: replyToId ?? null,
+    })
+    .select("id")
+    .single();
 
-  if (error) throw new Error(error.message);
+  if (error || !data) throw new Error(error?.message ?? "Failed to send message");
 
   await supabase
     .from("conversation_reads")
@@ -68,6 +72,7 @@ export async function sendMessage(
 
   revalidatePath(`/messages/${conversationId}`);
   revalidatePath("/messages");
+  return { id: data.id };
 }
 
 export async function editMessage(messageId: string, body: string) {

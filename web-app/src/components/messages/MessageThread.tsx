@@ -235,8 +235,12 @@ export function MessageThread({
     ]);
     startTransition(async () => {
       try {
-        await sendMessage(conversation.id, body, attachment, replyTo?.id);
-        setMessages((m) => m.map((msg) => (msg.id === tempId ? { ...msg, status: "sent" } : msg)));
+        const result = await sendMessage(conversation.id, body, attachment, replyTo?.id);
+        setMessages((m) =>
+          m.map((msg) =>
+            msg.id === tempId ? { ...msg, id: result?.id ?? msg.id, status: "sent" } : msg,
+          ),
+        );
       } catch {
         setMessages((m) => m.map((msg) => (msg.id === tempId ? { ...msg, status: "failed" } : msg)));
       }

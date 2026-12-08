@@ -9,7 +9,9 @@ export async function joinMobileWaitlist(
   formData: FormData,
 ): Promise<WaitlistState> {
   const email = String(formData.get("email") || "").trim();
-  if (!email) return { status: "error", message: "Enter a valid email." };
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return { status: "error", message: "Enter a valid email." };
+  }
 
   const supabase = await createClient();
   const { error } = await supabase.from("mobile_waitlist").insert({ email });

@@ -8,11 +8,19 @@ export async function searchProfiles(query: string, excludeId?: string): Promise
   if (!q) return [];
   const supabase = await createClient();
 
+  // `,` and `(`/`)` are PostgREST's own filter-syntax delimiters — left
+  // unescaped, a crafted search string could break out of this .or() filter
+  // and append extra conditions. None of those characters mean anything in
+  // a legitimate name/university/company search, so stripping them is a
+  // no-op for real queries and closes the injection off entirely.
+  const safeQ = q.replace(/[,()]/g, "");
+  if (!safeQ) return [];
+
   let builder = supabase
     .from("profiles")
     .select("*")
     .or(
-      `name.ilike.%${q}%,university.ilike.%${q}%,company.ilike.%${q}%,title.ilike.%${q}%,field_of_study.ilike.%${q}%`,
+      `name.ilike.%${safeQ}%,university.ilike.%${safeQ}%,company.ilike.%${safeQ}%,title.ilike.%${safeQ}%,field_of_study.ilike.%${safeQ}%`,
     )
     .order("name", { ascending: true })
     .limit(20);
