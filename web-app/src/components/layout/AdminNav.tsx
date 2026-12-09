@@ -2,6 +2,9 @@ import Link from "next/link";
 import { TopDecor } from "./TopDecor";
 import { Logo } from "./Logo";
 import { AdminGlobalSearch } from "@/components/admin/AdminGlobalSearch";
+import { LogoutButton } from "@/components/ui/LogoutButton";
+import { NotificationsDropdown } from "@/components/notifications/NotificationsDropdown";
+import type { Notification } from "@/lib/types";
 
 const links = [
   { href: "/admin/dashboard", label: "Dashboard" },
@@ -13,7 +16,17 @@ const links = [
   { href: "/admin/audit-log", label: "Audit log" },
 ];
 
-export function AdminNav({ active }: { active?: string }) {
+export function AdminNav({
+  active,
+  adminId,
+  notifications,
+  unreadCount,
+}: {
+  active?: string;
+  adminId: string;
+  notifications: Notification[];
+  unreadCount: number;
+}) {
   return (
     <header className="sticky top-0 z-20 bg-white">
       <a
@@ -48,12 +61,18 @@ export function AdminNav({ active }: { active?: string }) {
         </div>
         <div className="flex items-center gap-6">
           <AdminGlobalSearch />
+          <NotificationsDropdown notifications={notifications} unreadCount={unreadCount} userId={adminId} />
           <Link
             href="/discover"
             className="shrink-0 font-(family-name:--font-space-mono) text-xs font-bold uppercase tracking-[0.05em] text-black/60 hover:text-[var(--color-ink)]"
           >
             Exit admin
           </Link>
+          {/* AdminNav had no sign-out control at all, so admins had to
+              leave the admin area first to log out via the app nav. */}
+          <LogoutButton className="shrink-0 font-(family-name:--font-space-mono) text-xs font-bold uppercase tracking-[0.05em] text-black/60 hover:text-[var(--color-danger)]">
+            Log out
+          </LogoutButton>
         </div>
       </div>
     </header>

@@ -10,7 +10,7 @@ import { FramerCrashRecovery } from "@/components/marketing/FramerCrashRecovery"
 // layout shift once the real header (which needs a profile lookup) resolves.
 function MarketingNavFallback() {
   return (
-    <div style={{ position: "relative", zIndex: 20, width: "100%", background: "#fff", borderBottom: "1px solid #ddd" }}>
+    <div style={{ position: "sticky", top: 0, zIndex: 20, width: "100%", background: "#fff", borderBottom: "1px solid #ddd" }}>
       <div style={{ display: "flex", width: "100%", height: 5 }}>
         <div style={{ flex: 1, background: "#6C4CE0" }} />
         <div style={{ flex: 1, background: "#FF7A30" }} />

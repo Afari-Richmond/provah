@@ -1,4 +1,4 @@
-import { AdminNav } from "@/components/layout/AdminNav";
+import { AdminNavBar } from "@/components/layout/AdminNavBar";
 import { Eyebrow } from "@/components/ui/Badge";
 import { AuditLogClient } from "@/components/admin/AuditLogClient";
 import { getAuditLog, AUDIT_LOG_PAGE_SIZE } from "@/lib/data/admin";
@@ -10,7 +10,7 @@ export default async function AuditLogPage() {
 
   return (
     <div className="min-h-screen bg-white">
-      <AdminNav active="/admin/audit-log" />
+      <AdminNavBar active="/admin/audit-log" />
 
       <main id="main-content" className="mx-auto max-w-4xl px-6 py-10 sm:px-10">
         <Eyebrow>Accountability</Eyebrow>

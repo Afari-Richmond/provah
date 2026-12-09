@@ -139,23 +139,12 @@ export function HomeFixes() {
         const text = el.textContent?.trim() ?? "";
         const circle = findHeroCircle(el);
         if (circle) {
-          // The badge's own text rendering isn't plain DOM text we can
-          // reliably patch — its wrap point comes from internal Framer
-          // state set at mount, so editing textContent (even with an
-          // explicit line break) doesn't change what's painted. Hide
-          // Framer's text node and draw our own centered label over the
-          // circle instead, once per circle (guarded on the circle itself,
-          // since both of its duplicate text nodes reach this branch).
+          // This badge doesn't earn its keep visually (and its own text
+          // rendering isn't plain DOM text we can patch anyway — its wrap
+          // point comes from internal Framer state set at mount, not
+          // anything editable here) — just hide the whole circle.
           (el as HTMLElement).style.display = "none";
-          if (circle.dataset.provahBadgeOverlay !== "true") {
-            circle.dataset.provahBadgeOverlay = "true";
-            circle.style.position = "relative";
-            const overlay = document.createElement("div");
-            overlay.innerHTML = "PROS<br/>WELCOME";
-            overlay.style.cssText =
-              "position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;font-family:'Space Mono',monospace;font-weight:700;font-size:13px;line-height:1.4;color:#6C4CE0;letter-spacing:0.02em;pointer-events:none;";
-            circle.appendChild(overlay);
-          }
+          circle.style.display = "none";
           return;
         }
         const replacement = TEXT_REPLACEMENTS[text];
@@ -176,33 +165,6 @@ export function HomeFixes() {
           (a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top,
         )[ribbons.length - 1];
         lowest.textContent = "Free Collaboration";
-      }
-
-      // At narrower hero widths the "Student-built" ribbon and the circular
-      // "Pros welcome" stamp (both absolutely positioned with fixed pixel
-      // offsets, not ones that scale down with the shrinking hero image)
-      // close in on each other and overlap. Rather than chase the exact
-      // breakpoint, just detect the actual overlap and nudge the circle
-      // clear of it — self-correcting regardless of viewport width.
-      const topLeftRibbon = ribbons.find((p) => p.textContent?.trim() === "★ Student-built");
-      const heroCircle = document.querySelector<HTMLElement>('[data-provah-badge-overlay="true"]');
-      // Measured and applied exactly once: re-measuring after our own shift
-      // is already applied uses that shifted position as the new baseline
-      // (getBoundingClientRect reflects it), which made this oscillate —
-      // each pass "corrected" relative to an already-corrected position
-      // instead of the natural, unshifted layout. Nudged via margin-top,
-      // not transform — this element also carries its own decorative
-      // `rotate(...)` from Framer, re-applied on reconciliation, which
-      // fighting over the same `transform` property kept clobbering.
-      if (topLeftRibbon && heroCircle && heroCircle.dataset.provahNudged !== "true") {
-        const ribbonBox = topLeftRibbon.getBoundingClientRect();
-        const circleBox = heroCircle.getBoundingClientRect();
-        const overlapX = Math.min(ribbonBox.right, circleBox.right) - Math.max(ribbonBox.left, circleBox.left);
-        const overlapY = Math.min(ribbonBox.bottom, circleBox.bottom) - Math.max(ribbonBox.top, circleBox.top);
-        if (overlapX > 0 && overlapY > 0) {
-          heroCircle.dataset.provahNudged = "true";
-          heroCircle.style.marginTop = `-${overlapY + 12}px`;
-        }
       }
 
       // The stat's value renders as an animated ring-shaped counter graphic,
@@ -251,19 +213,30 @@ export function HomeFixes() {
             { name: "University for Development Studies", src: "/images/universities/uds.png" },
             { name: "Accra Technical University", src: "/images/universities/atu.png" },
           ];
-          const row = document.createElement("div");
-          row.style.cssText =
-            "display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-right:14px;";
-          for (const school of UNIVERSITY_LOGOS) {
-            const badge = document.createElement("img");
-            badge.src = school.src;
-            badge.alt = school.name;
-            badge.title = school.name;
-            badge.style.cssText =
-              "height:40px;width:auto;max-width:64px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid rgba(22,18,22,0.1);padding:3px;";
-            row.appendChild(badge);
+
+          // A slow, continuous marquee rather than a static row: an
+          // overflow-hidden viewport with a track holding the logo set
+          // twice back to back, animated left by exactly one set's width
+          // (-50%) so the loop point is seamless.
+          const viewport = document.createElement("div");
+          viewport.className = "provah-logo-marquee-viewport";
+
+          const track = document.createElement("div");
+          track.className = "provah-logo-marquee-track";
+
+          for (let rep = 0; rep < 2; rep++) {
+            for (const school of UNIVERSITY_LOGOS) {
+              const badge = document.createElement("img");
+              badge.src = school.src;
+              badge.alt = rep === 0 ? school.name : "";
+              badge.title = school.name;
+              badge.setAttribute("aria-hidden", rep === 0 ? "false" : "true");
+              badge.className = "provah-logo-marquee-badge";
+              track.appendChild(badge);
+            }
           }
-          stack.parentElement?.insertBefore(row, stack);
+          viewport.appendChild(track);
+          stack.parentElement?.insertBefore(viewport, stack);
         }
       }
     }
@@ -276,6 +249,58 @@ export function HomeFixes() {
 
   return (
     <style>{`
+      @keyframes provah-logo-marquee {
+        from { transform: translateX(0); }
+        to { transform: translateX(-50%); }
+      }
+      .provah-logo-marquee-viewport {
+        overflow: hidden;
+        width: 260px;
+        margin-right: 14px;
+      }
+      .provah-logo-marquee-track {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: max-content;
+        animation: provah-logo-marquee 40s linear infinite;
+      }
+      .provah-logo-marquee-badge {
+        height: 40px;
+        width: auto;
+        max-width: 64px;
+        object-fit: contain;
+        border-radius: 8px;
+        background: #fff;
+        border: 1px solid rgba(22, 18, 22, 0.1);
+        padding: 3px;
+        flex-shrink: 0;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .provah-logo-marquee-track {
+          animation: none;
+        }
+      }
+      /* Below Framer's own "Mobile" breakpoint for this page (max-width:
+         809.98px), the "Social Review" row (.framer-1alzme6) that holds the
+         logo marquee and the "Trusted by..." caption is a non-wrapping flex
+         row — our fixed-width marquee next to that caption text no longer
+         leaves the caption enough room and the row overflows/squishes.
+         Letting it wrap, and narrowing the marquee, keeps both legible. */
+      @media (max-width: 809.98px) {
+        .framer-1alzme6 {
+          flex-wrap: wrap;
+          justify-content: center;
+          row-gap: 8px;
+        }
+        .provah-logo-marquee-viewport {
+          width: 200px;
+          margin-right: 0;
+        }
+        .provah-logo-marquee-badge {
+          height: 32px;
+        }
+      }
       .framer-24ono9-container,
       .framer-14hoj26-container {
         position: relative;

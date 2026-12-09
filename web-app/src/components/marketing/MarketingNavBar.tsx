@@ -65,6 +65,15 @@ export function MarketingNavBar({ profile }: { profile: Profile | null }) {
           .pv-marketing-toggle { display: flex; }
           .pv-marketing-dropdown { display: grid; }
         }
+        /* Every nav link sets the same inline color, but a browser's default
+           :visited style still wins over it for whichever one the visitor
+           already clicked (e.g. Discover) — so that link alone ends up a
+           different color from its still-unvisited siblings. Pin :visited
+           back to the same color regardless. */
+        .pv-marketing-links a:visited,
+        .pv-marketing-dropdown a:visited {
+          color: #161616;
+        }
         .pv-skip-link {
           position: absolute;
           left: -9999px;
@@ -106,7 +115,7 @@ export function MarketingNavBar({ profile }: { profile: Profile | null }) {
               alt="Provah"
               width={152}
               height={36}
-              style={{ height: 36, width: "auto" }}
+              style={{ height: 36, width: "auto", flexShrink: 0, objectFit: "contain" }}
             />
           </Link>
         ) : (
@@ -117,7 +126,7 @@ export function MarketingNavBar({ profile }: { profile: Profile | null }) {
               alt="Provah"
               width={152}
               height={36}
-              style={{ height: 36, width: "auto" }}
+              style={{ height: 36, width: "auto", flexShrink: 0, objectFit: "contain" }}
             />
           </Link>
         )}

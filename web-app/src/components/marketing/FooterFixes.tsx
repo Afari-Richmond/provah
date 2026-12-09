@@ -35,9 +35,13 @@ export function FooterFixes() {
       // route) a while back — the footer's copy of this same link, on both
       // breakpoint variants, never got the same treatment.
       document.querySelectorAll<HTMLAnchorElement>("a").forEach((a) => {
-        if (a.textContent?.trim() === "SHOWCASE" && a.getAttribute("href")?.includes("showcase")) {
-          a.textContent = "DISCOVER";
-        }
+        if (a.textContent?.trim() !== "SHOWCASE" || !a.getAttribute("href")?.includes("showcase")) return;
+        // Rewrite the innermost text node rather than `a.textContent`, which
+        // would blow away the Framer-generated <p> wrapper that carries this
+        // link's color (an inline CSS variable) — losing it left this one
+        // link a different color from its still-intact sibling nav links.
+        const textEl = a.querySelector("p") ?? a;
+        textEl.textContent = "DISCOVER";
       });
 
       // The reference footer (beam-template.framer.website) keeps everything
@@ -74,7 +78,7 @@ export function FooterFixes() {
         credit.textContent = "Design Balcony";
         credit.style.cssText = linkStyle;
 
-        p.append(privacy, " · ", terms, " · ", copyrightText, " · Designed by ", credit);
+        p.append(privacy, " · ", terms, " · ", copyrightText, " · UI design powered by ", credit);
       }
     }
 

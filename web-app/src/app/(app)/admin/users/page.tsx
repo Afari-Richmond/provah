@@ -1,4 +1,4 @@
-import { AdminNav } from "@/components/layout/AdminNav";
+import { AdminNavBar } from "@/components/layout/AdminNavBar";
 import { Eyebrow } from "@/components/ui/Badge";
 import { UsersClient } from "@/components/admin/UsersClient";
 import { getAllUsersForAdmin, ADMIN_USERS_PAGE_SIZE } from "@/lib/data/admin";
@@ -10,7 +10,7 @@ export default async function AdminUsersPage() {
 
   return (
     <div className="min-h-screen bg-white">
-      <AdminNav active="/admin/users" />
+      <AdminNavBar active="/admin/users" />
 
       <main id="main-content" className="mx-auto max-w-4xl px-6 py-10 sm:px-10">
         <Eyebrow>User management</Eyebrow>

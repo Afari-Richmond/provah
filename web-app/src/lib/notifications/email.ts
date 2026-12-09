@@ -2,6 +2,9 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const FROM_ADDRESS = "Provah <notifications@provah.live>";
+const APP_URL = "https://app.provah.live";
+const LOGO_URL = "https://provah.live/images/provah-logo.png";
+const STRIPE_COLORS = ["#6C4CE0", "#FF7A30", "#161221", "#9B80EC", "#FFB380"];
 
 // No RESEND_API_KEY means transactional email isn't configured yet — every
 // call below degrades to a no-op (logged once per call) instead of
@@ -52,13 +55,62 @@ async function getNotifiableUser(userId: string): Promise<NotifiableUser | null>
   };
 }
 
-function wrapEmail(title: string, body: string) {
-  return `
-    <div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:32px 24px;">
-      <h1 style="font-size:20px;color:#161216;">${title}</h1>
-      <p style="font-size:15px;line-height:1.6;color:#444;">${body}</p>
-      <p style="margin-top:32px;font-size:12px;color:#999;">Provah · provah.live</p>
-    </div>
+// Branded wrapper every transactional email goes through: the same 5-color
+// stripe + wordmark used across the app's own nav (TopDecor + Logo), built
+// with a table-based layout since email clients strip flexbox/grid.
+function wrapEmail(title: string, body: string, cta?: { label: string; url: string }) {
+  const stripeCells = STRIPE_COLORS.map(
+    (c) => `<td width="20%" style="width:20%;background:${c};height:6px;line-height:6px;font-size:0;">&nbsp;</td>`,
+  ).join("");
+  const ctaHtml = cta
+    ? `
+      <table role="presentation" cellpadding="0" cellspacing="0" style="margin:28px 0 4px;">
+        <tr>
+          <td style="border-radius:999px;background:#FFA800;">
+            <a href="${cta.url}" style="display:inline-block;padding:13px 26px;font-family:'Courier New',monospace;font-weight:700;font-size:13px;letter-spacing:0.03em;text-transform:uppercase;color:#161216;text-decoration:none;">
+              ${cta.label}
+            </a>
+          </td>
+        </tr>
+      </table>`
+    : "";
+
+  return `<!doctype html>
+    <html>
+    <head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /></head>
+    <body style="margin:0;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F4F2FB;padding:32px 0;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" style="max-width:480px;background:#ffffff;border-radius:20px;overflow:hidden;border:2px solid #161216;">
+            <tr>${stripeCells}</tr>
+            <tr>
+              <td colspan="5" style="padding:28px 32px 8px;">
+                <img src="${LOGO_URL}" alt="Provah" height="28" style="display:block;height:28px;width:auto;" />
+              </td>
+            </tr>
+            <tr>
+              <td colspan="5" style="padding:12px 32px 4px;">
+                <h1 style="margin:0;font-family:Georgia,serif;font-size:21px;color:#161216;">${title}</h1>
+              </td>
+            </tr>
+            <tr>
+              <td colspan="5" style="padding:8px 32px 4px;">
+                <p style="margin:0;font-size:15px;line-height:1.6;color:#444;">${body}</p>
+                ${ctaHtml}
+              </td>
+            </tr>
+            <tr>
+              <td colspan="5" style="padding:28px 32px 24px;border-top:1px solid rgba(22,18,22,0.1);margin-top:24px;">
+                <p style="margin:16px 0 0;font-size:12px;color:#999;">Provah · Connecting Ideas to Possibilities · provah.live</p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+    </body>
+    </html>
   `;
 }
 
@@ -70,7 +122,8 @@ export async function notifyConnectionRequestReceived(recipientId: string, reque
     subject: `${requesterName} wants to connect on Provah`,
     html: wrapEmail(
       "New connection request",
-      `<strong>${requesterName}</strong> sent you a connection request on Provah. Log in to accept or decline it.`,
+      `<strong>${requesterName}</strong> sent you a connection request on Provah.`,
+      { label: "Review request", url: `${APP_URL}/people` },
     ),
   });
 }
@@ -84,18 +137,28 @@ export async function notifyConnectionAccepted(requesterId: string, accepterName
     html: wrapEmail(
       "You're connected",
       `<strong>${accepterName}</strong> accepted your connection request on Provah. You can now message each other directly.`,
+      { label: "Send a message", url: `${APP_URL}/messages` },
     ),
   });
 }
 
 export async function notifyProjectDecision(
   studentId: string,
+  projectId: string,
   projectTitle: string,
   approved: boolean,
   reason?: string,
 ) {
   const user = await getNotifiableUser(studentId);
   if (!user || !user.notifyProjects) return;
+
+  const reasonBlock = reason
+    ? `<div style="margin-top:14px;padding:12px 16px;border-radius:12px;background:#F4F2FB;border:1px solid rgba(22,18,22,0.1);">
+        <p style="margin:0;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.03em;color:#6C4CE0;">Reviewer feedback</p>
+        <p style="margin:6px 0 0;font-size:14px;line-height:1.5;color:#333;">${reason}</p>
+      </div>`
+    : "";
+
   await sendEmail({
     to: user.email,
     subject: approved
@@ -103,9 +166,32 @@ export async function notifyProjectDecision(
       : `"${projectTitle}" needs changes before it can be published`,
     html: wrapEmail(
       approved ? "Your project is live" : "Your project needs changes",
-      approved
-        ? `<strong>${projectTitle}</strong> has been reviewed and published — it's now visible on Discover.`
-        : `<strong>${projectTitle}</strong> wasn't approved this time.${reason ? ` Reason: ${reason}` : ""} You can edit it and resubmit.`,
+      (approved
+        ? `<strong>${projectTitle}</strong> has been reviewed and published — it's now visible to everyone on Discover.`
+        : `<strong>${projectTitle}</strong> wasn't approved this time. You can make the requested changes and resubmit it for another review.`) +
+        reasonBlock,
+      {
+        label: approved ? "View your project" : "Edit and resubmit",
+        url: approved ? `${APP_URL}/projects/${projectId}` : `${APP_URL}/projects/${projectId}/edit`,
+      },
+    ),
+  });
+}
+
+// Sent when an admin provisions a brand-new account directly (currently
+// only used for other admins, since public signup has no admin option).
+// Unlike the notifications above, this isn't gated on notification
+// preferences — there's no profile row with preferences to check until
+// this email's own link is followed, and it's essential account setup
+// rather than an opt-outable notification.
+export async function notifyAdminAccountInvited(email: string, name: string, inviteLink: string) {
+  await sendEmail({
+    to: email,
+    subject: "You've been added as a Provah admin",
+    html: wrapEmail(
+      "You're in",
+      `Hi ${name}, you've been given admin access on Provah. Use the link below to set your password and sign in.`,
+      { label: "Set your password", url: inviteLink },
     ),
   });
 }

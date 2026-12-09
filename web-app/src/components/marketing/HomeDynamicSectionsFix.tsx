@@ -104,6 +104,25 @@ export function HomeDynamicSectionsFix({ projects }: { projects: Project[] }) {
 
   if (!host) return null;
 
+  // Real students, not invented ones — first distinct project owner per
+  // slot, in whatever order getPublishedProjects() returned them. Cards
+  // link to real profiles, so there's nothing here that isn't backed by an
+  // actual account.
+  const seenStudentIds = new Set<string>();
+  const featuredStudents = [];
+  for (const p of projects) {
+    if (seenStudentIds.has(p.studentId)) continue;
+    seenStudentIds.add(p.studentId);
+    featuredStudents.push({
+      studentId: p.studentId,
+      name: p.studentName,
+      field: p.field,
+      bio: truncate(p.problem),
+      avatarUrl: p.studentAvatar || getAvatarUrl(p.studentId, 144),
+    });
+    if (featuredStudents.length === 4) break;
+  }
+
   return createPortal(
     <>
       <section style={{ padding: "80px 32px", textAlign: "center", background: "#fff" }}>
@@ -207,7 +226,14 @@ export function HomeDynamicSectionsFix({ projects }: { projects: Project[] }) {
         </Link>
       </section>
 
-      <section style={{ background: "#161216", padding: "72px 32px", textAlign: "center" }}>
+      <section
+        style={{
+          background: "#161216",
+          padding: "72px 32px",
+          textAlign: "center",
+          borderBottom: "1px solid rgba(255,255,255,0.12)",
+        }}
+      >
         <h2
           style={{
             fontFamily: "'Unbounded', sans-serif",
@@ -258,22 +284,25 @@ export function HomeDynamicSectionsFix({ projects }: { projects: Project[] }) {
             textAlign: "left",
           }}
         >
-          {FEATURED_STUDENTS.map((s, i) => (
-            <div
-              key={s.name}
+          {featuredStudents.map((s, i) => (
+            <Link
+              key={s.studentId}
+              href={`/profile/${s.studentId}`}
               style={{
+                display: "block",
                 background: "#fff",
                 borderRadius: 20,
                 border: "3px solid #161216",
                 boxShadow: "6px 6px 0 #161216",
                 padding: "28px 20px",
                 textAlign: "center",
+                textDecoration: "none",
                 transform: `rotate(${i % 2 === 0 ? -2 : 2}deg)`,
               }}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={getAvatarUrl(s.name, 144)}
+                src={s.avatarUrl}
                 alt=""
                 width={72}
                 height={72}
@@ -293,7 +322,7 @@ export function HomeDynamicSectionsFix({ projects }: { projects: Project[] }) {
                   marginTop: 16,
                   padding: "6px 14px",
                   borderRadius: 999,
-                  background: s.tagColor,
+                  background: CARD_TAG_COLORS[i % CARD_TAG_COLORS.length],
                   color: "#161216",
                   fontFamily: "'Space Mono', monospace",
                   fontSize: 11,
@@ -302,7 +331,7 @@ export function HomeDynamicSectionsFix({ projects }: { projects: Project[] }) {
                   letterSpacing: "0.03em",
                 }}
               >
-                {s.tag}
+                {s.field}
               </span>
               <p
                 style={{
@@ -326,7 +355,7 @@ export function HomeDynamicSectionsFix({ projects }: { projects: Project[] }) {
               >
                 {s.bio}
               </p>
-            </div>
+            </Link>
           ))}
         </div>
       </section>
@@ -335,29 +364,9 @@ export function HomeDynamicSectionsFix({ projects }: { projects: Project[] }) {
   );
 }
 
-const FEATURED_STUDENTS = [
-  {
-    name: "Efua Boateng",
-    tag: "Engineering & Tech",
-    tagColor: "#FFC599",
-    bio: "Built a water-point reporting tool after her village's pump broke down three times in one year.",
-  },
-  {
-    name: "Chidi Nnamdi",
-    tag: "Artificial Intelligence",
-    tagColor: "#D4C5FA",
-    bio: "Taught a model to predict crop yields before he'd ever touched a spreadsheet.",
-  },
-  {
-    name: "Lerato Mokoena",
-    tag: "Health & Medicine",
-    tagColor: "#A8E6C1",
-    bio: "Pulled three all-nighters on a malaria symptom-checker, then pulled an A on it too.",
-  },
-  {
-    name: "Yaw Asante",
-    tag: "Creative & Media",
-    tagColor: "#F6B8DD",
-    bio: "Makes short documentaries about the capstone projects nobody else thought to film.",
-  },
-];
+const CARD_TAG_COLORS = ["#FFC599", "#D4C5FA", "#A8E6C1", "#F6B8DD"];
+
+function truncate(text: string, max = 100) {
+  const t = text.trim();
+  return t.length > max ? `${t.slice(0, max).trimEnd()}…` : t;
+}

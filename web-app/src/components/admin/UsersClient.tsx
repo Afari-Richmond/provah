@@ -1,17 +1,20 @@
 "use client";
 
-import { useId, useMemo, useRef, useState, useTransition } from "react";
+import { useActionState, useId, useMemo, useRef, useState, useTransition } from "react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Avatar } from "@/components/ui/Avatar";
 import { Chip } from "@/components/ui/Badge";
 import { Modal } from "@/components/ui/Modal";
+import { TextField, SelectField } from "@/components/ui/Field";
 import { UserDetailModal } from "./UserDetailModal";
 import {
   toggleUserSuspension,
   bulkSetUserSuspension,
   loadMoreAdminUsers,
   searchAdminUsers,
+  createUserByAdmin,
+  type CreateUserState,
 } from "@/lib/actions/admin";
 import { downloadCsv } from "@/lib/csv";
 import type { AdminUser } from "@/lib/data/admin";
@@ -45,9 +48,12 @@ export function UsersClient({
   const [query, setQuery] = useState("");
   const [searchResults, setSearchResults] = useState<AdminUser[] | null>(null);
   const [searching, setSearching] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [createModalKey, setCreateModalKey] = useState(0);
   const [, startTransition] = useTransition();
   const titleId = useId();
   const bulkTitleId = useId();
+  const createTitleId = useId();
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   function handleQueryChange(value: string) {
@@ -138,6 +144,9 @@ export function UsersClient({
         />
         <Button variant="secondary" onClick={() => exportUsers(visible)}>
           Export CSV
+        </Button>
+        <Button variant="primary" onClick={() => setCreateOpen(true)}>
+          + New user
         </Button>
       </div>
 
@@ -302,6 +311,91 @@ export function UsersClient({
           </Card>
         )}
       </Modal>
+
+      <CreateUserModal
+        key={createModalKey}
+        open={createOpen}
+        onClose={() => {
+          setCreateOpen(false);
+          // Remounts the form on next open so a prior success/error state
+          // from useActionState doesn't linger on a fresh "New user" click.
+          setCreateModalKey((k) => k + 1);
+        }}
+        titleId={createTitleId}
+      />
     </>
+  );
+}
+
+const createUserInitialState: CreateUserState = { error: null, createdEmail: null };
+
+function CreateUserModal({
+  open,
+  onClose,
+  titleId,
+}: {
+  open: boolean;
+  onClose: () => void;
+  titleId: string;
+}) {
+  const [state, formAction, pending] = useActionState(createUserByAdmin, createUserInitialState);
+
+  return (
+    <Modal open={open} onClose={onClose} labelledBy={titleId}>
+      {state.createdEmail ? (
+        <Card className="w-full max-w-sm p-6" shadow="dark">
+          <h3 id={titleId} className="font-(family-name:--font-unbounded) text-lg font-bold text-[var(--color-ink)]">
+            Invite sent
+          </h3>
+          <p className="mt-2 font-(family-name:--font-space-grotesk) text-sm text-black/60">
+            An email with a link to set their password was sent to{" "}
+            <strong>{state.createdEmail}</strong>.
+          </p>
+          <div className="mt-6 flex justify-end">
+            <Button variant="primary" onClick={onClose}>
+              Done
+            </Button>
+          </div>
+        </Card>
+      ) : (
+        <Card className="w-full max-w-sm p-6" shadow="dark">
+          <h3 id={titleId} className="font-(family-name:--font-unbounded) text-lg font-bold text-[var(--color-ink)]">
+            Create a new user
+          </h3>
+          <p className="mt-2 font-(family-name:--font-space-grotesk) text-sm text-black/60">
+            They&apos;ll get an email with a link to set their own password. Mainly for adding
+            other admins — there&apos;s no public signup path for that role.
+          </p>
+          <form action={formAction} className="mt-5 flex flex-col gap-4">
+            <TextField label="Full name" name="name" required placeholder="e.g. Ama Boateng" />
+            <TextField
+              label="Email"
+              name="email"
+              type="email"
+              required
+              placeholder="ama@provah.live"
+            />
+            <SelectField label="Role" name="role" defaultValue="admin">
+              <option value="admin">Admin</option>
+              <option value="professional">Professional</option>
+              <option value="student">Student</option>
+            </SelectField>
+            {state.error && (
+              <p className="font-(family-name:--font-space-grotesk) text-sm text-[var(--color-danger)]">
+                {state.error}
+              </p>
+            )}
+            <div className="mt-1 flex justify-end gap-3">
+              <Button type="button" variant="secondary" onClick={onClose} disabled={pending}>
+                Cancel
+              </Button>
+              <Button type="submit" variant="primary" loading={pending}>
+                {pending ? "Creating..." : "Create & send invite"}
+              </Button>
+            </div>
+          </form>
+        </Card>
+      )}
+    </Modal>
   );
 }

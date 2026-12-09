@@ -134,6 +134,7 @@ export type Message = {
 export type NotificationType =
   | "project_approved"
   | "project_rejected"
+  | "project_submitted"
   | "new_message"
   | "new_interest"
   | "connection_request"

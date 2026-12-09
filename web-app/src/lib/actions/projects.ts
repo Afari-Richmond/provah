@@ -214,7 +214,9 @@ export async function moderateProject(
 
   if (project) {
     if (action === "approve") await awardBadge(supabase, project.student_id, "first_project");
-    after(() => notifyProjectDecision(project.student_id, project.title, action === "approve", rejectionReason));
+    after(() =>
+      notifyProjectDecision(project.student_id, projectId, project.title, action === "approve", rejectionReason),
+    );
   }
 
   await logAdminAction(

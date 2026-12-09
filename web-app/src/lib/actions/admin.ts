@@ -14,6 +14,8 @@ import {
 } from "@/lib/data/admin";
 import { logAdminAction } from "@/lib/auditLog";
 import { awardBadge } from "@/lib/badges";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { notifyAdminAccountInvited } from "@/lib/notifications/email";
 
 export async function loadMoreAdminUsers(offset: number) {
   await requireRole("admin");
@@ -129,4 +131,56 @@ export async function decideProfessionalVerification(userId: string, approve: bo
     userId,
   );
   revalidatePath("/admin/professionals");
+}
+
+const APP_URL = "https://app.provah.live";
+
+export type CreateUserState = { error: string | null; createdEmail: string | null };
+
+// Admin-only account provisioning — there's no public signup option for the
+// "admin" role, so this is the only way to add another admin. Uses
+// generateLink (which creates the auth user but sends nothing itself)
+// rather than Supabase's own invite-email flow, so the invite goes out
+// through our own branded Resend email instead of Supabase's default one.
+export async function createUserByAdmin(
+  _prev: CreateUserState,
+  formData: FormData,
+): Promise<CreateUserState> {
+  const admin = await requireRole("admin");
+
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const name = String(formData.get("name") ?? "").trim();
+  const role = String(formData.get("role") ?? "admin");
+
+  if (!email || !name) return { error: "Name and email are required.", createdEmail: null };
+  if (role !== "admin" && role !== "professional" && role !== "student") {
+    return { error: "Invalid role.", createdEmail: null };
+  }
+
+  const adminClient = createAdminClient();
+  const { data, error } = await adminClient.auth.admin.generateLink({
+    type: "invite",
+    email,
+    options: {
+      data: { role, name },
+      redirectTo: `${APP_URL}/auth/confirm?next=/auth/reset-password`,
+    },
+  });
+
+  if (error || !data.user) {
+    return {
+      error: error?.message.includes("already been registered")
+        ? "An account with that email already exists."
+        : (error?.message ?? "Failed to create account."),
+      createdEmail: null,
+    };
+  }
+
+  await notifyAdminAccountInvited(email, name, data.properties.action_link);
+
+  const supabase = await createClient();
+  await logAdminAction(supabase, admin.id, "create_user", "user", data.user.id, `role=${role}`);
+  revalidatePath("/admin/users");
+
+  return { error: null, createdEmail: email };
 }

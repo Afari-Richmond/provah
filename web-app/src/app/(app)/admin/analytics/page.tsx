@@ -1,4 +1,4 @@
-import { AdminNav } from "@/components/layout/AdminNav";
+import { AdminNavBar } from "@/components/layout/AdminNavBar";
 import { Card } from "@/components/ui/Card";
 import { StatCard } from "@/components/ui/StatCard";
 import { Eyebrow } from "@/components/ui/Badge";
@@ -25,7 +25,7 @@ export default async function AdminAnalyticsPage() {
 
   return (
     <div className="min-h-screen bg-white">
-      <AdminNav active="/admin/analytics" />
+      <AdminNavBar active="/admin/analytics" />
 
       <main id="main-content" className="mx-auto max-w-4xl px-6 py-10 sm:px-10">
         <Eyebrow>Platform analytics</Eyebrow>

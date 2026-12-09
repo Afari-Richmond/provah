@@ -29,6 +29,7 @@ function mapRow(row: NotificationRow): Notification {
 const iconMap: Record<NotificationType, string> = {
   project_approved: "✅",
   project_rejected: "⚠️",
+  project_submitted: "📩",
   new_message: "💬",
   new_interest: "⭐",
   connection_request: "🤝",

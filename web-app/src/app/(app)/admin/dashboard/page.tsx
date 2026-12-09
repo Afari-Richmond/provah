@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AdminNav } from "@/components/layout/AdminNav";
+import { AdminNavBar } from "@/components/layout/AdminNavBar";
 import { Card } from "@/components/ui/Card";
 import { StatCard } from "@/components/ui/StatCard";
 import { Eyebrow } from "@/components/ui/Badge";
@@ -12,7 +12,7 @@ export default async function AdminDashboardPage() {
 
   return (
     <div className="min-h-screen bg-white">
-      <AdminNav active="/admin/dashboard" />
+      <AdminNavBar active="/admin/dashboard" />
 
       <main id="main-content" className="mx-auto max-w-4xl px-6 py-10 sm:px-10">
         <Eyebrow>Overview</Eyebrow>

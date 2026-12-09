@@ -1,4 +1,4 @@
-import { AdminNav } from "@/components/layout/AdminNav";
+import { AdminNavBar } from "@/components/layout/AdminNavBar";
 import { Eyebrow } from "@/components/ui/Badge";
 import { ReportsQueueClient } from "@/components/admin/ReportsQueueClient";
 import { ProfileReportsQueueClient } from "@/components/admin/ProfileReportsQueueClient";
@@ -15,7 +15,7 @@ export default async function ReportsPage() {
 
   return (
     <div className="min-h-screen bg-white">
-      <AdminNav active="/admin/reports" />
+      <AdminNavBar active="/admin/reports" />
 
       <main id="main-content" className="mx-auto max-w-4xl px-6 py-10 sm:px-10">
         <div className="flex flex-wrap items-start justify-between gap-4">

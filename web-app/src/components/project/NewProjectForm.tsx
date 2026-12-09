@@ -114,21 +114,32 @@ export function NewProjectForm({ userId }: { userId: string }) {
   function submit(asDraft: boolean) {
     if (!form.field) return;
     startTransition(async () => {
-      await createProject({
-        title: form.title,
-        field: form.field as ProjectField,
-        problem: form.problem,
-        solution: form.solution,
-        longDescription: form.longDescription,
-        techStack: form.techStack,
-        team: form.team,
-        githubUrl: form.githubUrl,
-        demoUrl: form.demoUrl,
-        thesisUrl: form.thesisUrl,
-        imageUrl: form.imageUrl,
-        submitForReview: !asDraft,
-      });
-      window.localStorage.removeItem(DRAFT_KEY);
+      // createProject ends in redirect("/dashboard"), which throws to
+      // trigger navigation — code after a plain `await` never runs on a
+      // successful submit, so clearing in `finally` (not just after the
+      // await) is the only way this reliably fires. Previously that left
+      // the autosaved snapshot of an already-submitted project sitting in
+      // localStorage forever, which the next "New project" visit would
+      // offer to "resume" — resaving it created a duplicate draft that
+      // looked like the original submission had reverted to draft.
+      try {
+        await createProject({
+          title: form.title,
+          field: form.field as ProjectField,
+          problem: form.problem,
+          solution: form.solution,
+          longDescription: form.longDescription,
+          techStack: form.techStack,
+          team: form.team,
+          githubUrl: form.githubUrl,
+          demoUrl: form.demoUrl,
+          thesisUrl: form.thesisUrl,
+          imageUrl: form.imageUrl,
+          submitForReview: !asDraft,
+        });
+      } finally {
+        window.localStorage.removeItem(DRAFT_KEY);
+      }
     });
   }
 

@@ -1,19 +1,12 @@
 import { getCurrentProfile } from "@/lib/auth";
 import { MarketingNavBar } from "@/components/marketing/MarketingNavBar";
+import { StickyHeaderShell } from "@/components/marketing/StickyHeaderShell";
 
 export async function MarketingNav() {
   const profile = await getCurrentProfile();
 
   return (
-    <div
-      style={{
-        position: "relative",
-        zIndex: 20,
-        width: "100%",
-        background: "#fff",
-        borderBottom: "1px solid #ddd",
-      }}
-    >
+    <StickyHeaderShell>
       <div style={{ display: "flex", width: "100%", height: 5 }}>
         <div style={{ flex: 1, background: "#6C4CE0" }} />
         <div style={{ flex: 1, background: "#FF7A30" }} />
@@ -22,6 +15,6 @@ export async function MarketingNav() {
         <div style={{ flex: 1, background: "#FFB380" }} />
       </div>
       <MarketingNavBar profile={profile} />
-    </div>
+    </StickyHeaderShell>
   );
 }
