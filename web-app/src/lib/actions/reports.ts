@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireProfile } from "@/lib/auth";
+import { safeErrorMessage } from "@/lib/safeError";
 
 export async function reportProfile(reportedId: string, reason: string) {
   const profile = await requireProfile();
@@ -15,6 +16,6 @@ export async function reportProfile(reportedId: string, reason: string) {
     reason,
   });
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(safeErrorMessage(error.message));
   revalidatePath("/admin/reports");
 }

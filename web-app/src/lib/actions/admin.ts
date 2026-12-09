@@ -119,7 +119,7 @@ export async function decideProfessionalVerification(userId: string, approve: bo
 
   if (approve) {
     await supabase.from("profiles").update({ verified: true }).eq("id", userId);
-    await awardBadge(supabase, userId, "verified_pro");
+    await awardBadge(userId, "verified_pro");
   } else {
     await supabase.from("profiles").update({ suspended: true }).eq("id", userId);
   }

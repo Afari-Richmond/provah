@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireProfile } from "@/lib/auth";
 import type { NotificationPreferences } from "@/lib/types";
+import { safeErrorMessage } from "@/lib/safeError";
 
 export type AccountFormState = { error: string | null; success?: boolean };
 
@@ -33,7 +34,7 @@ export async function updateAccount(
   if (verifyError) return { error: "Your current password is incorrect." };
 
   const { error } = await supabase.auth.updateUser({ password });
-  if (error) return { error: error.message };
+  if (error) return { error: safeErrorMessage(error.message) };
   return { error: null, success: true };
 }
 
@@ -50,7 +51,7 @@ export async function updateNotificationPreferences(prefs: NotificationPreferenc
       },
     })
     .eq("id", profile.id);
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(safeErrorMessage(error.message));
 }
 
 export type DeleteAccountState = { error: string | null };

@@ -49,6 +49,7 @@ export type Database = {
           target_id: string | null
           target_type: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           admin_id?: string | null
@@ -84,6 +85,7 @@ export type Database = {
           created_at: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           blocked_id: string
           blocker_id: string
@@ -120,6 +122,7 @@ export type Database = {
           project_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -158,6 +161,7 @@ export type Database = {
           responded_at: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -197,6 +201,7 @@ export type Database = {
           last_read_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           conversation_id: string
           last_read_at?: string
@@ -234,6 +239,7 @@ export type Database = {
           participant_b_id: string
           project_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -276,6 +282,46 @@ export type Database = {
           },
         ]
       }
+      message_reactions: {
+        Row: {
+          created_at: string
+          emoji: string
+          id: string
+          message_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          emoji: string
+          id?: string
+          message_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          emoji?: string
+          id?: string
+          message_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "message_reactions_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "message_reactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       messages: {
         Row: {
           attachment_name: string | null
@@ -289,6 +335,7 @@ export type Database = {
           reply_to_id: string | null
           sender_id: string
         }
+        ComputedFields: never
         Insert: {
           attachment_name?: string | null
           attachment_type?: string | null
@@ -322,47 +369,15 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "messages_sender_id_fkey"
-            columns: ["sender_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      message_reactions: {
-        Row: {
-          created_at: string
-          emoji: string
-          id: string
-          message_id: string
-          user_id: string
-        }
-        Insert: {
-          created_at?: string
-          emoji: string
-          id?: string
-          message_id: string
-          user_id: string
-        }
-        Update: {
-          created_at?: string
-          emoji?: string
-          id?: string
-          message_id?: string
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "message_reactions_message_id_fkey"
-            columns: ["message_id"]
+            foreignKeyName: "messages_reply_to_id_fkey"
+            columns: ["reply_to_id"]
             isOneToOne: false
             referencedRelation: "messages"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "message_reactions_user_id_fkey"
-            columns: ["user_id"]
+            foreignKeyName: "messages_sender_id_fkey"
+            columns: ["sender_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -375,6 +390,7 @@ export type Database = {
           email: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -398,6 +414,7 @@ export type Database = {
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -437,6 +454,7 @@ export type Database = {
           image_url: string | null
           post_id: string
         }
+        ComputedFields: never
         Insert: {
           author_id: string
           body: string
@@ -476,6 +494,7 @@ export type Database = {
           post_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           post_id: string
@@ -512,6 +531,7 @@ export type Database = {
           image_url: string | null
           project_id: string | null
         }
+        ComputedFields: never
         Insert: {
           author_id: string
           body?: string
@@ -555,6 +575,7 @@ export type Database = {
           resolved_at: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -606,7 +627,7 @@ export type Database = {
           linkedin_url: string | null
           location: string | null
           name: string
-          notification_preferences: Json
+          notification_preferences: NonNullable<Json>
           portfolio_url: string | null
           role: string
           skills: string[]
@@ -616,6 +637,7 @@ export type Database = {
           updated_at: string
           verified: boolean
         }
+        ComputedFields: never
         Insert: {
           areas_of_interest?: string[]
           availability_status?: string | null
@@ -631,7 +653,7 @@ export type Database = {
           linkedin_url?: string | null
           location?: string | null
           name: string
-          notification_preferences?: Json
+          notification_preferences?: NonNullable<Json>
           portfolio_url?: string | null
           role: string
           skills?: string[]
@@ -656,7 +678,7 @@ export type Database = {
           linkedin_url?: string | null
           location?: string | null
           name?: string
-          notification_preferences?: Json
+          notification_preferences?: NonNullable<Json>
           portfolio_url?: string | null
           role?: string
           skills?: string[]
@@ -676,6 +698,7 @@ export type Database = {
           id: string
           project_id: string
         }
+        ComputedFields: never
         Insert: {
           author_id: string
           body: string
@@ -716,6 +739,7 @@ export type Database = {
           project_id: string
           url: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -752,6 +776,7 @@ export type Database = {
           resolved_at: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -793,6 +818,7 @@ export type Database = {
           name: string
           project_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           name: string
@@ -819,6 +845,7 @@ export type Database = {
           id: string
           project_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -861,6 +888,7 @@ export type Database = {
           updated_at: string
           views: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           demo_url?: string | null
@@ -913,6 +941,25 @@ export type Database = {
           },
         ]
       }
+      rate_limit_attempts: {
+        Row: {
+          bucket: string
+          created_at: string
+          id: number
+        }
+        ComputedFields: never
+        Insert: {
+          bucket: string
+          created_at?: string
+          id?: number
+        }
+        Update: {
+          bucket?: string
+          created_at?: string
+          id?: number
+        }
+        Relationships: []
+      }
       skill_endorsements: {
         Row: {
           created_at: string
@@ -921,6 +968,7 @@ export type Database = {
           profile_id: string
           skill: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           endorser_id: string
@@ -965,7 +1013,7 @@ export type Database = {
           email: string
           field_of_study: string
           id: string
-          last_seen_at: string | null
+          last_seen_at: string
           name: string
           role: string
           suspended: boolean
@@ -974,11 +1022,26 @@ export type Database = {
           verified: boolean
         }[]
       }
+      award_badge: {
+        Args: { p_badge: string; p_user_id: string }
+        Returns: undefined
+      }
+      can_write: { Args: Record<PropertyKey, never>; Returns: boolean }
+      check_rate_limit: {
+        Args: {
+          p_bucket: string
+          p_max_attempts: number
+          p_window_seconds: number
+        }
+        Returns: boolean
+      }
       increment_project_views: {
         Args: { p_project_id: string }
         Returns: undefined
       }
-      is_admin: { Args: never; Returns: boolean }
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_suspended: { Args: Record<PropertyKey, never>; Returns: boolean }
+      mfa_satisfied: { Args: Record<PropertyKey, never>; Returns: boolean }
     }
     Enums: {
       [_ in never]: never

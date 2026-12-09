@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { requireProfile } from "@/lib/auth";
+import { safeErrorMessage } from "@/lib/safeError";
 
 export type MfaFactor = { id: string; status: "verified" | "unverified"; createdAt: string };
 
@@ -18,7 +19,7 @@ export async function enrollMfa() {
   await requireProfile();
   const supabase = await createClient();
   const { data, error } = await supabase.auth.mfa.enroll({ factorType: "totp" });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(safeErrorMessage(error.message));
   return { factorId: data.id, qrCode: data.totp.qr_code, secret: data.totp.secret };
 }
 
@@ -43,7 +44,7 @@ export async function unenrollMfa(factorId: string) {
   await requireProfile();
   const supabase = await createClient();
   const { error } = await supabase.auth.mfa.unenroll({ factorId });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(safeErrorMessage(error.message));
 }
 
 export type MfaChallengeState = { error: string | null };

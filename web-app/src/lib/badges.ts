@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export type BadgeKey = "first_project" | "networker" | "super_connector" | "verified_pro" | "early_adopter";
 
@@ -34,19 +35,13 @@ export const BADGES: Record<BadgeKey, { label: string; emoji: string; descriptio
 
 // Idempotent — safe to call every time the triggering event happens rather
 // than requiring each call site to first check whether the badge is already
-// held.
-export async function awardBadge(
-  supabase: SupabaseClient<Database>,
-  userId: string,
-  badge: BadgeKey,
-) {
-  const { data } = await supabase.from("profiles").select("badges").eq("id", userId).maybeSingle();
-  const current = data?.badges ?? [];
-  if (current.includes(badge)) return;
-  await supabase
-    .from("profiles")
-    .update({ badges: [...current, badge] })
-    .eq("id", userId);
+// held. Routed through the service-role client into a single atomic SQL
+// statement (check-and-append in one go) rather than this app reading the
+// array, checking locally, and writing it back — a read-then-write let two
+// near-simultaneous awards race and clobber each other's update.
+export async function awardBadge(userId: string, badge: BadgeKey) {
+  const admin = createAdminClient();
+  await admin.rpc("award_badge", { p_user_id: userId, p_badge: badge });
 }
 
 export async function awardConnectionMilestoneBadges(
@@ -60,6 +55,6 @@ export async function awardConnectionMilestoneBadges(
     .or(`requester_id.eq.${userId},recipient_id.eq.${userId}`);
 
   const total = count ?? 0;
-  if (total >= 5) await awardBadge(supabase, userId, "networker");
-  if (total >= 20) await awardBadge(supabase, userId, "super_connector");
+  if (total >= 5) await awardBadge(userId, "networker");
+  if (total >= 20) await awardBadge(userId, "super_connector");
 }

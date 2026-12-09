@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 
 export type WaitlistState = { status: "idle" | "success" | "error"; message?: string };
 
@@ -11,6 +12,11 @@ export async function joinMobileWaitlist(
   const email = String(formData.get("email") || "").trim();
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return { status: "error", message: "Enter a valid email." };
+  }
+
+  const ip = await getClientIp();
+  if (!(await checkRateLimit(`waitlist:${ip}`, 5, 3600))) {
+    return { status: "error", message: "Too many requests. Please try again later." };
   }
 
   const supabase = await createClient();

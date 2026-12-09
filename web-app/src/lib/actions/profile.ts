@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireProfile } from "@/lib/auth";
+import { safeErrorMessage } from "@/lib/safeError";
 
 export async function updateStudentProfile(input: {
   name: string;
@@ -30,7 +31,7 @@ export async function updateStudentProfile(input: {
     })
     .eq("id", profile.id);
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(safeErrorMessage(error.message));
   revalidatePath("/profile");
   revalidatePath(`/profile/${profile.id}`);
 }
@@ -65,7 +66,7 @@ export async function updateProfessionalProfile(input: {
     })
     .eq("id", profile.id);
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(safeErrorMessage(error.message));
   revalidatePath("/profile");
   revalidatePath(`/profile/${profile.id}`);
 }
@@ -94,7 +95,7 @@ export async function updateAvailabilityStatus(status: "open" | "busy" | "unavai
     .from("profiles")
     .update({ availability_status: status })
     .eq("id", profile.id);
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(safeErrorMessage(error.message));
   revalidatePath("/profile");
   revalidatePath(`/profile/${profile.id}`);
 }

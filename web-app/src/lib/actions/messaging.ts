@@ -7,6 +7,7 @@ import { requireProfile } from "@/lib/auth";
 import { searchProfiles } from "@/lib/data/users";
 import { isBlockedEitherWay, getBlockedIds } from "@/lib/data/blocks";
 import { MESSAGE_EDIT_WINDOW_MS } from "@/lib/types";
+import { safeErrorMessage } from "@/lib/safeError";
 
 // Powers the "new message" compose search — a thin client-callable wrapper
 // around the server-only searchProfiles(), scoped to exclude yourself and
@@ -38,16 +39,21 @@ export async function sendMessage(
   if (!body.trim() && !attachment) return;
   const supabase = await createClient();
 
+  // Explicit participant check rather than leaning solely on the messages
+  // INSERT policy to reject non-participants — keeps the blocked-user check
+  // from silently no-opping if this lookup ever comes back empty for a
+  // reason other than "not a participant" (e.g. a typo'd conversationId).
   const { data: conv } = await supabase
     .from("conversations")
     .select("participant_a_id, participant_b_id")
     .eq("id", conversationId)
+    .or(`participant_a_id.eq.${profile.id},participant_b_id.eq.${profile.id}`)
     .maybeSingle();
-  if (conv) {
-    const otherId = conv.participant_a_id === profile.id ? conv.participant_b_id : conv.participant_a_id;
-    if (await isBlockedEitherWay(profile.id, otherId)) {
-      throw new Error("You can't message this person");
-    }
+  if (!conv) throw new Error("You can't send messages in this conversation");
+
+  const otherId = conv.participant_a_id === profile.id ? conv.participant_b_id : conv.participant_a_id;
+  if (await isBlockedEitherWay(profile.id, otherId)) {
+    throw new Error("You can't message this person");
   }
 
   const { data, error } = await supabase
@@ -64,7 +70,7 @@ export async function sendMessage(
     .select("id")
     .single();
 
-  if (error || !data) throw new Error(error?.message ?? "Failed to send message");
+  if (error || !data) throw new Error(error?.message ? safeErrorMessage(error.message) : "Failed to send message");
 
   await supabase
     .from("conversation_reads")
@@ -95,7 +101,7 @@ export async function editMessage(messageId: string, body: string) {
     .from("messages")
     .update({ body: trimmed, edited_at: new Date().toISOString() })
     .eq("id", messageId);
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(safeErrorMessage(error.message));
 
   revalidatePath(`/messages/${existing.conversation_id}`);
 }
@@ -122,7 +128,7 @@ export async function toggleReaction(messageId: string, emoji: string) {
   const { error } = await supabase
     .from("message_reactions")
     .insert({ message_id: messageId, user_id: profile.id, emoji });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(safeErrorMessage(error.message));
   return { reacted: true };
 }
 
@@ -190,6 +196,6 @@ export async function startConversationWithUser(otherUserId: string, projectId?:
     .select("id")
     .single();
 
-  if (error || !created) throw new Error(error?.message ?? "Could not start conversation");
+  if (error || !created) throw new Error(error?.message ? safeErrorMessage(error.message) : "Could not start conversation");
   redirect(`/messages/${created.id}`);
 }

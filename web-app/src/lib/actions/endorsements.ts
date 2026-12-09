@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireProfile } from "@/lib/auth";
+import { safeErrorMessage } from "@/lib/safeError";
 
 export async function endorseSkill(profileId: string, skill: string) {
   const profile = await requireProfile();
@@ -27,6 +28,6 @@ export async function unendorseSkill(profileId: string, skill: string) {
     .eq("skill", skill)
     .eq("endorser_id", profile.id);
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(safeErrorMessage(error.message));
   revalidatePath(`/profile/${profileId}`);
 }

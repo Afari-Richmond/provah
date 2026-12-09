@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireProfile } from "@/lib/auth";
 import { getFeedPosts } from "@/lib/data/feed";
+import { safeErrorMessage } from "@/lib/safeError";
 
 export async function loadMoreFeedPosts(offset: number) {
   const profile = await requireProfile();
@@ -26,7 +27,7 @@ export async function createPost(input: { body: string; imageUrl?: string | null
     .select("id")
     .single();
 
-  if (error || !data) throw new Error(error?.message ?? "Failed to create post");
+  if (error || !data) throw new Error(error?.message ? safeErrorMessage(error.message) : "Failed to create post");
   revalidatePath("/feed");
   return { id: data.id };
 }
@@ -35,7 +36,7 @@ export async function deletePost(postId: string) {
   const profile = await requireProfile();
   const supabase = await createClient();
   const { error } = await supabase.from("posts").delete().eq("id", postId).eq("author_id", profile.id);
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(safeErrorMessage(error.message));
   revalidatePath("/feed");
 }
 
@@ -70,6 +71,6 @@ export async function addComment(postId: string, body: string, imageUrl?: string
     image_url: imageUrl ?? null,
   });
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(safeErrorMessage(error.message));
   revalidatePath("/feed");
 }

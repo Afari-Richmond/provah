@@ -11,6 +11,7 @@ import { awardBadge } from "@/lib/badges";
 import { notifyProjectDecision } from "@/lib/notifications/email";
 import { isBlockedEitherWay } from "@/lib/data/blocks";
 import type { ProjectField } from "@/lib/types";
+import { safeErrorMessage } from "@/lib/safeError";
 
 export async function loadMoreProjects(offset: number) {
   return getPublishedProjects({ limit: PUBLISHED_PROJECTS_PAGE_SIZE, offset });
@@ -67,7 +68,7 @@ export async function createProject(input: ProjectFormInput) {
     .select("id")
     .single();
 
-  if (error || !data) throw new Error(error?.message ?? "Failed to create project");
+  if (error || !data) throw new Error(error?.message ? safeErrorMessage(error.message) : "Failed to create project");
 
   await upsertTeamMembers(supabase, data.id, input.team);
   revalidatePath("/dashboard");
@@ -109,7 +110,7 @@ export async function updateProject(projectId: string, input: ProjectFormInput) 
     })
     .eq("id", projectId);
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(safeErrorMessage(error.message));
 
   await upsertTeamMembers(supabase, projectId, input.team);
   revalidatePath("/dashboard");
@@ -127,7 +128,7 @@ export async function submitProjectForReview(projectId: string) {
     .eq("id", projectId)
     .eq("student_id", profile.id);
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(safeErrorMessage(error.message));
   revalidatePath("/dashboard");
 }
 
@@ -141,7 +142,7 @@ export async function deleteProject(projectId: string) {
     .eq("id", projectId)
     .eq("student_id", profile.id);
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(safeErrorMessage(error.message));
   revalidatePath("/dashboard");
   redirect("/dashboard");
 }
@@ -183,7 +184,7 @@ export async function reportProject(projectId: string, reason: string) {
     reason,
   });
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(safeErrorMessage(error.message));
   revalidatePath("/admin/reports");
 }
 
@@ -210,10 +211,10 @@ export async function moderateProject(
     })
     .eq("id", projectId);
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(safeErrorMessage(error.message));
 
   if (project) {
-    if (action === "approve") await awardBadge(supabase, project.student_id, "first_project");
+    if (action === "approve") await awardBadge(project.student_id, "first_project");
     after(() =>
       notifyProjectDecision(project.student_id, projectId, project.title, action === "approve", rejectionReason),
     );
@@ -253,7 +254,7 @@ export async function addProjectDocument(
     .select("id")
     .single();
 
-  if (error || !data) throw new Error(error?.message ?? "Failed to add document");
+  if (error || !data) throw new Error(error?.message ? safeErrorMessage(error.message) : "Failed to add document");
   revalidatePath(`/projects/${projectId}`);
   revalidatePath(`/projects/${projectId}/edit`);
   return { id: data.id };
@@ -273,7 +274,7 @@ export async function deleteProjectDocument(documentId: string, projectId: strin
   }
 
   const { error } = await supabase.from("project_documents").delete().eq("id", documentId);
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(safeErrorMessage(error.message));
   revalidatePath(`/projects/${projectId}`);
   revalidatePath(`/projects/${projectId}/edit`);
 }
@@ -297,7 +298,7 @@ export async function addProjectComment(projectId: string, body: string) {
     body,
   });
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(safeErrorMessage(error.message));
   revalidatePath(`/projects/${projectId}`);
 }
 
@@ -311,6 +312,6 @@ export async function deleteProjectComment(commentId: string, projectId: string)
     .eq("id", commentId)
     .eq("author_id", profile.id);
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(safeErrorMessage(error.message));
   revalidatePath(`/projects/${projectId}`);
 }

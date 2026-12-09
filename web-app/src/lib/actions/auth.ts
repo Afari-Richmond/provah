@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { cookies, headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { awardBadge } from "@/lib/badges";
+import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
+import { safeErrorMessage } from "@/lib/safeError";
 
 // Reset-password emails need a redirect link that matches whatever host the
 // request actually came in on — a hardcoded production URL would make every
@@ -49,6 +51,14 @@ async function getSiteUrl() {
 export type AuthFormState = { error: string | null };
 
 export async function signUp(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  const ip = await getClientIp();
+  if (!(await checkRateLimit(`signup:${ip}`, 5, 3600))) {
+    return { error: "Too many signup attempts. Please try again in a while." };
+  }
+
+  const password = String(formData.get("password"));
+  if (password.length < 8) return { error: "Password must be at least 8 characters." };
+
   const supabase = await createClient();
   const role = String(formData.get("role"));
 
@@ -71,16 +81,16 @@ export async function signUp(_prev: AuthFormState, formData: FormData): Promise<
 
   const { data: signUpData, error } = await supabase.auth.signUp({
     email,
-    password: String(formData.get("password")),
+    password,
     options: { data },
   });
 
-  if (error) return { error: error.message };
+  if (error) return { error: safeErrorMessage(error.message) };
 
   if (signUpData.user) {
     const { count } = await supabase.from("profiles").select("id", { count: "exact", head: true });
     if ((count ?? 0) <= 100) {
-      await awardBadge(supabase, signUpData.user.id, "early_adopter");
+      await awardBadge(signUpData.user.id, "early_adopter");
     }
   }
 
@@ -100,11 +110,16 @@ export async function resendConfirmation(
     email: String(formData.get("email")),
   });
 
-  if (error) return { sent: false, error: error.message };
+  if (error) return { sent: false, error: safeErrorMessage(error.message) };
   return { sent: true, error: null };
 }
 
 export async function logIn(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  const ip = await getClientIp();
+  if (!(await checkRateLimit(`login:${ip}`, 10, 900))) {
+    return { error: "Too many login attempts. Please try again in a few minutes." };
+  }
+
   const supabase = await createClient();
 
   const { error } = await supabase.auth.signInWithPassword({
@@ -150,6 +165,11 @@ export async function requestPasswordReset(
   const email = String(formData.get("email") ?? "").trim();
   if (!email) return { sent: false, error: "Enter your email address." };
 
+  const ip = await getClientIp();
+  if (!(await checkRateLimit(`password-reset:${ip}`, 5, 3600))) {
+    return { sent: false, error: "Too many requests. Please try again in a while." };
+  }
+
   const supabase = await createClient();
   const siteUrl = await getSiteUrl();
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
@@ -159,7 +179,7 @@ export async function requestPasswordReset(
   // Supabase returns success even for unknown emails (anti-enumeration);
   // surface that same ambiguity to the user rather than confirming an account exists.
   if (error && error.code !== "over_email_send_rate_limit") {
-    return { sent: false, error: error.message };
+    return { sent: false, error: safeErrorMessage(error.message) };
   }
   return { sent: true, error: null };
 }
@@ -180,7 +200,7 @@ export async function resetPassword(
   if (!user) return { error: "That reset link has expired. Request a new one." };
 
   const { error } = await supabase.auth.updateUser({ password });
-  if (error) return { error: error.message };
+  if (error) return { error: safeErrorMessage(error.message) };
 
   // The recovery link signs the browser in on its own (so updateUser has a
   // session to act on) — but auto-continuing straight into the dashboard

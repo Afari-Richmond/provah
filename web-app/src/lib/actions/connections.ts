@@ -7,6 +7,7 @@ import { requireProfile } from "@/lib/auth";
 import { isBlockedEitherWay } from "@/lib/data/blocks";
 import { awardConnectionMilestoneBadges } from "@/lib/badges";
 import { notifyConnectionAccepted, notifyConnectionRequestReceived } from "@/lib/notifications/email";
+import { safeErrorMessage } from "@/lib/safeError";
 
 export async function sendConnectionRequest(recipientId: string) {
   const profile = await requireProfile();
@@ -21,7 +22,7 @@ export async function sendConnectionRequest(recipientId: string) {
     recipient_id: recipientId,
   });
 
-  if (error && error.code !== "23505") throw new Error(error.message);
+  if (error && error.code !== "23505") throw new Error(safeErrorMessage(error.message));
   // A network call to the auth admin API to look up an email address isn't
   // something the requester should sit through before seeing "request
   // sent" — schedule it after the response instead of awaiting it inline.
@@ -37,7 +38,8 @@ export async function respondToConnectionRequest(connectionId: string, accept: b
     .from("connections")
     .select("requester_id")
     .eq("id", connectionId)
-    .single();
+    .eq("recipient_id", profile.id)
+    .maybeSingle();
 
   const { error } = await supabase
     .from("connections")
@@ -45,7 +47,7 @@ export async function respondToConnectionRequest(connectionId: string, accept: b
     .eq("id", connectionId)
     .eq("recipient_id", profile.id);
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(safeErrorMessage(error.message));
 
   if (accept && connection) {
     await Promise.all([
@@ -70,6 +72,6 @@ export async function cancelConnection(otherUserId: string) {
       `and(requester_id.eq.${profile.id},recipient_id.eq.${otherUserId}),and(requester_id.eq.${otherUserId},recipient_id.eq.${profile.id})`,
     );
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(safeErrorMessage(error.message));
   revalidatePath(`/profile/${otherUserId}`);
 }

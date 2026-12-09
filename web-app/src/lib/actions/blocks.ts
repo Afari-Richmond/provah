@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireProfile } from "@/lib/auth";
+import { safeErrorMessage } from "@/lib/safeError";
 
 export async function blockUser(otherUserId: string) {
   const profile = await requireProfile();
@@ -13,7 +14,7 @@ export async function blockUser(otherUserId: string) {
     .from("blocked_users")
     .insert({ blocker_id: profile.id, blocked_id: otherUserId });
 
-  if (error && error.code !== "23505") throw new Error(error.message);
+  if (error && error.code !== "23505") throw new Error(safeErrorMessage(error.message));
 
   // A block should also end any pending/accepted connection between the two.
   await supabase
@@ -37,7 +38,7 @@ export async function unblockUser(otherUserId: string) {
     .eq("blocker_id", profile.id)
     .eq("blocked_id", otherUserId);
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(safeErrorMessage(error.message));
   revalidatePath(`/profile/${otherUserId}`);
   revalidatePath("/settings");
 }
