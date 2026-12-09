@@ -109,7 +109,7 @@ export async function updateSession(request: NextRequest) {
 
   const isMarketingRoute =
     pathname === "/" ||
-    ["/about", "/categories", "/showcase", "/how-it-works", "/features", "/terms", "/privacy"].some(
+    ["/about", "/categories", "/showcase", "/how-it-works", "/features", "/terms", "/privacy", "/contact"].some(
       (p) => pathname === p || pathname.startsWith(`${p}/`),
     );
 

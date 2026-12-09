@@ -71,6 +71,11 @@ export function FooterFixes() {
         terms.textContent = "Terms";
         terms.style.cssText = linkStyle;
 
+        const contact = document.createElement("a");
+        contact.href = "/contact";
+        contact.textContent = "Contact";
+        contact.style.cssText = linkStyle;
+
         const credit = document.createElement("a");
         credit.href = "https://www.designbalcony.com";
         credit.target = "_blank";
@@ -78,7 +83,7 @@ export function FooterFixes() {
         credit.textContent = "Design Balcony";
         credit.style.cssText = linkStyle;
 
-        p.append(privacy, " · ", terms, " · ", copyrightText, " · UI design powered by ", credit);
+        p.append(privacy, " · ", terms, " · ", contact, " · ", copyrightText, " · UI design powered by ", credit);
       }
     }
 

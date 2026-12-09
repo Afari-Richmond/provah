@@ -2,15 +2,38 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const FROM_ADDRESS = "Provah <notifications@provah.live>";
+const TEAM_INBOX = "hello@provah.live";
 const APP_URL = "https://app.provah.live";
 const LOGO_URL = "https://provah.live/images/provah-logo.png";
 const STRIPE_COLORS = ["#6C4CE0", "#FF7A30", "#161221", "#9B80EC", "#FFB380"];
+
+// Contact-form input is public and unauthenticated — escape before
+// interpolating into HTML so a submitted name/message can't inject markup
+// into the email the team receives.
+function escapeHtml(value: string) {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
 
 // No RESEND_API_KEY means transactional email isn't configured yet — every
 // call below degrades to a no-op (logged once per call) instead of
 // throwing, so the connection/verification/review flows that trigger these
 // never break just because email isn't wired up.
-async function sendEmail({ to, subject, html }: { to: string; subject: string; html: string }) {
+async function sendEmail({
+  to,
+  subject,
+  html,
+  replyTo,
+}: {
+  to: string;
+  subject: string;
+  html: string;
+  replyTo?: string;
+}) {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
     console.warn(`[email] RESEND_API_KEY not set — skipping email "${subject}" to ${to}`);
@@ -24,7 +47,7 @@ async function sendEmail({ to, subject, html }: { to: string; subject: string; h
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ from: FROM_ADDRESS, to, subject, html }),
+      body: JSON.stringify({ from: FROM_ADDRESS, to, subject, html, reply_to: replyTo }),
     });
     if (!res.ok) {
       console.error(`[email] Resend API error ${res.status} sending "${subject}" to ${to}`);
@@ -192,6 +215,22 @@ export async function notifyAdminAccountInvited(email: string, name: string, inv
       "You're in",
       `Hi ${name}, you've been given admin access on Provah. Use the link below to set your password and sign in.`,
       { label: "Set your password", url: inviteLink },
+    ),
+  });
+}
+
+// A visitor-submitted contact form has no account/notification-preferences
+// row to check against — always sends, straight to the team inbox, with
+// reply-to set to the submitter so replying from the inbox goes directly
+// to them rather than to notifications@.
+export async function notifyContactFormSubmission(name: string, email: string, message: string) {
+  await sendEmail({
+    to: TEAM_INBOX,
+    replyTo: email,
+    subject: `New contact form message from ${name}`,
+    html: wrapEmail(
+      "New contact form submission",
+      `<strong>${escapeHtml(name)}</strong> (${escapeHtml(email)}) wrote:</p><p style="margin-top:12px;white-space:pre-wrap;">${escapeHtml(message)}`,
     ),
   });
 }
