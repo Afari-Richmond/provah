@@ -490,7 +490,7 @@ export function MessageThread({
                                 }}
                                 autoFocus
                                 rows={2}
-                                className="w-full resize-none rounded-lg bg-white/90 px-2 py-1 text-[15px] text-[var(--color-ink)] outline-none"
+                                className="w-full resize-none rounded-lg bg-white/90 px-2 py-1 text-base text-[var(--color-ink)] outline-none"
                               />
                               <div className="flex justify-end gap-2 text-xs font-bold uppercase tracking-[0.03em]">
                                 <button type="button" onClick={() => setEditingId(null)} className="opacity-80">

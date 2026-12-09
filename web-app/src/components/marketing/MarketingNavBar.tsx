@@ -12,6 +12,7 @@ const NAV_LINKS = [
   { href: "/how-it-works", label: "HOW IT WORKS" },
   { href: "/features", label: "FEATURES" },
   { href: "/about", label: "ABOUT" },
+  { href: "/contact", label: "CONTACT" },
 ];
 
 const NAV_LINK_STYLE: React.CSSProperties = {
@@ -60,7 +61,21 @@ export function MarketingNavBar({ profile }: { profile: Profile | null }) {
         .pv-marketing-links, .pv-marketing-actions { display: flex; }
         .pv-marketing-toggle { display: none; }
         .pv-marketing-dropdown { display: none; }
-        @media (max-width: 760px) {
+        /* Adding "Contact" as a 6th link left logo + nav + actions too wide
+           for this row anywhere from the old 760px hamburger cutoff up to
+           ~1000px (measured: still clipped the Dashboard button at 980px,
+           clear by 1020px) — justify-content: space-between had nowhere
+           left to put a gap, so nav links ran into the actions, and below
+           ~1000px the row genuinely overflowed the viewport. Moving the
+           hamburger breakpoint up to 1024px (a conventional tablet-portrait
+           width anyway) keeps the full row from ever rendering in the
+           range that no longer fits; the reduced gap just below that still
+           buys back comfortable breathing room in the signed-in view
+           (avatar + Dashboard button make it the widest variant). */
+        @media (max-width: 1199.98px) {
+          .pv-marketing-links { gap: 18px !important; }
+        }
+        @media (max-width: 1024px) {
           .pv-marketing-links, .pv-marketing-actions { display: none; }
           .pv-marketing-toggle { display: flex; }
           .pv-marketing-dropdown { display: grid; }
