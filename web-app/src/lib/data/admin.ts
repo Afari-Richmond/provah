@@ -297,7 +297,94 @@ export async function getAdminAnalytics() {
   };
 }
 
-const ANALYTICS_WINDOW_DAYS = 30;
+export type AnalyticsRangeKey = "today" | "yesterday" | "week" | "custom";
+
+export type AnalyticsRange = {
+  key: AnalyticsRangeKey;
+  start: Date;
+  end: Date;
+  label: string;
+};
+
+function formatRangeDate(d: Date): string {
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+
+// Turns the admin's filter choice (today/yesterday/week/a custom pair of
+// dates) into a concrete [start, end) window + a label for the UI and for
+// the insight sentences below. Falls back to "week" for anything missing
+// or unparseable, so a bad/old query string never breaks the page.
+export function resolveAnalyticsRange(params: { range?: string; from?: string; to?: string }): AnalyticsRange {
+  const now = new Date();
+  const todayStart = new Date(now);
+  todayStart.setHours(0, 0, 0, 0);
+
+  if (params.range === "today") {
+    return { key: "today", start: todayStart, end: now, label: "Today" };
+  }
+
+  if (params.range === "yesterday") {
+    const start = new Date(todayStart);
+    start.setDate(start.getDate() - 1);
+    return { key: "yesterday", start, end: todayStart, label: "Yesterday" };
+  }
+
+  if (params.range === "custom" && params.from) {
+    const start = new Date(`${params.from}T00:00:00`);
+    const toStr = params.to || params.from;
+    const end = new Date(`${toStr}T23:59:59.999`);
+    if (!Number.isNaN(start.getTime()) && !Number.isNaN(end.getTime()) && start <= end) {
+      const label = toStr === params.from ? formatRangeDate(start) : `${formatRangeDate(start)} – ${formatRangeDate(end)}`;
+      return { key: "custom", start, end, label };
+    }
+  }
+
+  const weekStart = new Date(todayStart);
+  weekStart.setDate(weekStart.getDate() - 6);
+  return { key: "week", start: weekStart, end: now, label: "Last 7 days" };
+}
+
+function buildBuckets(start: Date, end: Date): { label: string; start: Date; end: Date }[] {
+  const totalMs = end.getTime() - start.getTime();
+  const hourly = totalMs <= 36 * 60 * 60 * 1000;
+  const buckets: { label: string; start: Date; end: Date }[] = [];
+
+  if (hourly) {
+    const cursor = new Date(start);
+    cursor.setMinutes(0, 0, 0);
+    while (cursor < end) {
+      const bucketStart = new Date(cursor);
+      const bucketEnd = new Date(cursor);
+      bucketEnd.setHours(bucketEnd.getHours() + 1);
+      buckets.push({
+        label: bucketStart.toLocaleTimeString("en-US", { hour: "numeric" }).replace(/\s/g, "").toLowerCase(),
+        start: bucketStart,
+        end: bucketEnd,
+      });
+      cursor.setHours(cursor.getHours() + 1);
+    }
+  } else {
+    const totalDays = Math.ceil(totalMs / (24 * 60 * 60 * 1000));
+    const cursor = new Date(start);
+    cursor.setHours(0, 0, 0, 0);
+    while (cursor < end) {
+      const bucketStart = new Date(cursor);
+      const bucketEnd = new Date(cursor);
+      bucketEnd.setDate(bucketEnd.getDate() + 1);
+      buckets.push({
+        label:
+          totalDays <= 9
+            ? bucketStart.toLocaleDateString("en-US", { weekday: "short" })
+            : formatRangeDate(bucketStart),
+        start: bucketStart,
+        end: bucketEnd,
+      });
+      cursor.setDate(cursor.getDate() + 1);
+    }
+  }
+
+  return buckets;
+}
 
 function hostnameOf(referrer: string): string {
   try {
@@ -320,30 +407,27 @@ function countBy<T>(values: T[], key: (v: T) => string | null, limit = 5) {
     .slice(0, limit);
 }
 
-export async function getWebsiteAnalytics() {
+export async function getWebsiteAnalytics(range: AnalyticsRange) {
   const supabase = await createClient();
-  const now = new Date();
-  const windowStart = new Date(now);
-  windowStart.setDate(now.getDate() - ANALYTICS_WINDOW_DAYS);
-  const todayStart = new Date(now);
-  todayStart.setHours(0, 0, 0, 0);
-  const weekStart = new Date(now);
-  weekStart.setDate(now.getDate() - 7);
+  const { start, end } = range;
 
   const [{ data: sessions }, { data: pageviews }, { data: clicks }] = await Promise.all([
     supabase
       .from("analytics_sessions")
       .select("id, first_seen_at, landing_path, referrer")
-      .gte("first_seen_at", windowStart.toISOString()),
+      .gte("first_seen_at", start.toISOString())
+      .lt("first_seen_at", end.toISOString()),
     supabase
       .from("analytics_pageviews")
       .select("session_id, path, entered_at, duration_ms")
-      .gte("entered_at", windowStart.toISOString())
+      .gte("entered_at", start.toISOString())
+      .lt("entered_at", end.toISOString())
       .order("entered_at", { ascending: true }),
     supabase
       .from("analytics_clicks")
       .select("path, label, created_at")
-      .gte("created_at", windowStart.toISOString()),
+      .gte("created_at", start.toISOString())
+      .lt("created_at", end.toISOString()),
   ]);
 
   const sessionRows = sessions ?? [];
@@ -351,25 +435,18 @@ export async function getWebsiteAnalytics() {
   const clickRows = clicks ?? [];
 
   const totalSessions = sessionRows.length;
-  const sessionsToday = sessionRows.filter((s) => new Date(s.first_seen_at) >= todayStart).length;
-  const sessionsThisWeek = sessionRows.filter((s) => new Date(s.first_seen_at) >= weekStart).length;
   const totalPageviews = pageviewRows.length;
   const avgPagesPerSession = totalSessions > 0 ? totalPageviews / totalSessions : 0;
 
-  const sessionsByDay: { label: string; count: number }[] = [];
-  for (let i = 13; i >= 0; i--) {
-    const dayStart = new Date(todayStart);
-    dayStart.setDate(todayStart.getDate() - i);
-    const dayEnd = new Date(dayStart);
-    dayEnd.setDate(dayStart.getDate() + 1);
-    sessionsByDay.push({
-      label: dayStart.toLocaleDateString("en-US", { weekday: "short" }),
-      count: sessionRows.filter((s) => {
-        const d = new Date(s.first_seen_at);
-        return d >= dayStart && d < dayEnd;
-      }).length,
-    });
-  }
+  const buckets = buildBuckets(start, end);
+  const bucketGranularity: "hour" | "day" = buckets.length > 0 && end.getTime() - start.getTime() <= 36 * 60 * 60 * 1000 ? "hour" : "day";
+  const sessionsByBucket = buckets.map((b) => ({
+    label: b.label,
+    count: sessionRows.filter((s) => {
+      const d = new Date(s.first_seen_at);
+      return d >= b.start && d < b.end;
+    }).length,
+  }));
 
   // Views + average time-on-page per path.
   const pathStats = new Map<string, { views: number; totalDuration: number; durationCount: number }>();
@@ -440,7 +517,7 @@ export async function getWebsiteAnalytics() {
     if (bounceRate >= 50) {
       insights.push({
         title: "Most visitors leave after one page",
-        detail: `${bounceRate}% of visits in the last ${ANALYTICS_WINDOW_DAYS} days view only a single page before leaving — the entry page may not be giving them a reason to explore further.`,
+        detail: `${bounceRate}% of visits in the selected period view only a single page before leaving — the entry page may not be giving them a reason to explore further.`,
       });
     } else if (bounceRate <= 20) {
       insights.push({
@@ -462,7 +539,7 @@ export async function getWebsiteAnalytics() {
       const top = topNextPages[0];
       insights.push({
         title: "Most common next step",
-        detail: `After visiting ${top.from}, people most often go to ${top.to} (${top.count} times in the last ${ANALYTICS_WINDOW_DAYS} days).`,
+        detail: `After visiting ${top.from}, people most often go to ${top.to} (${top.count} times in the selected period).`,
       });
     }
 
@@ -490,7 +567,7 @@ export async function getWebsiteAnalytics() {
       const top = topClicks[0];
       insights.push({
         title: "Most-clicked element",
-        detail: `"${top.label}" on ${top.path} is the most-clicked element site-wide, with ${top.count} clicks in the last ${ANALYTICS_WINDOW_DAYS} days.`,
+        detail: `"${top.label}" on ${top.path} is the most-clicked element site-wide, with ${top.count} clicks in the selected period.`,
       });
     }
 
@@ -503,19 +580,19 @@ export async function getWebsiteAnalytics() {
       const top = topReferrers[0];
       insights.push({
         title: "Top traffic source",
-        detail: `${top.label} is the biggest external source of traffic, sending ${top.count} visits in the last ${ANALYTICS_WINDOW_DAYS} days.`,
+        detail: `${top.label} is the biggest external source of traffic, sending ${top.count} visits in the selected period.`,
       });
     }
   }
 
   return {
+    range,
     totalSessions,
-    sessionsToday,
-    sessionsThisWeek,
     totalPageviews,
     avgPagesPerSession,
     bounceRate,
-    sessionsByDay,
+    bucketGranularity,
+    sessionsByBucket,
     topPages,
     topLandingPages,
     topNextPages,

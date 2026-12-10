@@ -2,11 +2,19 @@ import { AdminNavBar } from "@/components/layout/AdminNavBar";
 import { Card } from "@/components/ui/Card";
 import { StatCard } from "@/components/ui/StatCard";
 import { Eyebrow } from "@/components/ui/Badge";
-import { getAdminAnalytics, getWebsiteAnalytics } from "@/lib/data/admin";
+import { getAdminAnalytics, getWebsiteAnalytics, resolveAnalyticsRange } from "@/lib/data/admin";
 import { requireRole } from "@/lib/auth";
+import { AnalyticsRangeFilter } from "./AnalyticsRangeFilter";
 
-export default async function AdminAnalyticsPage() {
+export default async function AdminAnalyticsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ range?: string; from?: string; to?: string }>;
+}) {
   await requireRole("admin");
+  const rawParams = await searchParams;
+  const range = resolveAnalyticsRange(rawParams);
+
   const [
     {
       students,
@@ -23,12 +31,11 @@ export default async function AdminAnalyticsPage() {
     },
     {
       totalSessions,
-      sessionsToday,
-      sessionsThisWeek,
       totalPageviews,
       avgPagesPerSession,
       bounceRate,
-      sessionsByDay,
+      bucketGranularity,
+      sessionsByBucket,
       topPages,
       topLandingPages,
       topNextPages,
@@ -37,10 +44,10 @@ export default async function AdminAnalyticsPage() {
       topClicks,
       insights,
     },
-  ] = await Promise.all([getAdminAnalytics(), getWebsiteAnalytics()]);
+  ] = await Promise.all([getAdminAnalytics(), getWebsiteAnalytics(range)]);
 
   const maxSignups = Math.max(1, ...signupsByWeek.map((w) => w.students + w.professionals));
-  const maxSessionsPerDay = Math.max(1, ...sessionsByDay.map((d) => d.count));
+  const maxSessionsPerBucket = Math.max(1, ...sessionsByBucket.map((d) => d.count));
 
   return (
     <div className="min-h-screen bg-white">
@@ -190,38 +197,40 @@ export default async function AdminAnalyticsPage() {
           Website traffic
         </h2>
         <p className="mt-1 font-(family-name:--font-space-grotesk) text-sm text-black/50">
-          Visitors, clicks, and navigation across the whole site over the last 30 days.
+          Visitors, clicks, and navigation across the whole site — {range.label}.
         </p>
 
-        <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <StatCard value={totalSessions} label="Visits (30d)" />
-          <StatCard value={sessionsToday} label="Visits today" />
-          <StatCard value={sessionsThisWeek} label="Visits this week" />
-          <StatCard value={totalPageviews} label="Pageviews (30d)" />
-        </div>
+        <AnalyticsRangeFilter activeRange={range.key} from={rawParams.from} to={rawParams.to} />
 
-        <div className="mt-6 grid gap-6 sm:grid-cols-2">
+        <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <StatCard value={totalSessions} label="Visits" />
+          <StatCard value={totalPageviews} label="Pageviews" />
           <StatCard value={avgPagesPerSession.toFixed(1)} label="Avg. pages / visit" />
           <StatCard value={`${bounceRate}%`} label="Single-page visits" />
         </div>
 
         <Card className="mt-6 p-6 sm:p-8" shadow="dark">
           <h3 className="font-(family-name:--font-space-mono) text-xs font-bold uppercase tracking-[0.05em] text-black/40">
-            Visits per day
+            Visits per {bucketGranularity}
           </h3>
-          <div className="mt-6 flex h-40 items-end gap-2">
-            {sessionsByDay.map((d, i) => (
-              <div key={`${d.label}-${i}`} className="flex flex-1 flex-col items-center gap-2">
-                <div className="flex h-28 w-full flex-col justify-end">
-                  <div
-                    className="w-full rounded-t-md bg-[var(--color-primary)]"
-                    style={{ height: `${(d.count / maxSessionsPerDay) * 100}%` }}
-                    title={`${d.count} visits`}
-                  />
+          <div className="mt-6 overflow-x-auto">
+            <div className="flex h-40 min-w-max items-end gap-2">
+              {sessionsByBucket.map((d, i) => (
+                <div key={`${d.label}-${i}`} className="flex w-10 flex-col items-center gap-2">
+                  <div className="flex h-28 w-full flex-col justify-end">
+                    <div
+                      className="w-full rounded-t-md bg-[var(--color-primary)]"
+                      style={{ height: `${(d.count / maxSessionsPerBucket) * 100}%` }}
+                      title={`${d.count} visits`}
+                    />
+                  </div>
+                  <span className="font-(family-name:--font-space-mono) text-[10px] text-black/40">{d.label}</span>
                 </div>
-                <span className="font-(family-name:--font-space-mono) text-[10px] text-black/40">{d.label}</span>
-              </div>
-            ))}
+              ))}
+              {sessionsByBucket.length === 0 && (
+                <p className="font-(family-name:--font-space-grotesk) text-sm text-black/50">Not enough data yet.</p>
+              )}
+            </div>
           </div>
         </Card>
 
