@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { NotFoundFace } from "@/components/NotFoundFace";
 
 // This is the one Next.js actually renders for a URL that matches no route
 // at all (a typo'd link, an old bookmark) — the (app) and (marketing) route
@@ -53,17 +54,23 @@ export default function NotFound() {
         padding: "96px 24px",
       }}
     >
-      <p
+      <div
         style={{
-          fontFamily: "'Space Mono', monospace",
-          fontSize: 12,
-          fontWeight: 700,
-          letterSpacing: "0.1em",
-          color: "#FFA800",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: "0.02em",
+          fontFamily: "'Unbounded', sans-serif",
+          fontWeight: 800,
+          fontSize: "clamp(80px, 18vw, 170px)",
+          lineHeight: 1,
+          color: "#161616",
         }}
       >
-        404
-      </p>
+        <span>4</span>
+        <NotFoundFace />
+        <span>4</span>
+      </div>
       <h1
         style={{
           fontFamily: "'Unbounded', sans-serif",
