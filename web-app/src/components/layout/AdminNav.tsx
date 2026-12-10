@@ -36,8 +36,13 @@ export function AdminNav({
         Skip to content
       </a>
       <TopDecor />
-      <div className="flex items-center justify-between border-b border-[var(--color-border)] px-6 py-4 sm:px-10">
-        <div className="flex items-center gap-10">
+      {/* The left (logo/links) and right (search/notifications/logout) clusters
+          can together exceed the viewport width on laptop-size screens — with
+          plain flex+justify-between that overflow was hard-clipped and the
+          right-side controls became unreachable. overflow-x-auto turns that
+          into a scrollable row instead, so nothing is ever unreachable. */}
+      <div className="flex items-center gap-10 overflow-x-auto border-b border-[var(--color-border)] px-6 py-4 sm:px-10">
+        <div className="flex shrink-0 items-center gap-10">
           <Logo href="/admin/dashboard" />
           <span className="pv-border rounded-full bg-[var(--color-ink)] px-3 py-1 font-(family-name:--font-space-mono) text-[10px] font-bold uppercase tracking-[0.05em] text-white">
             Admin
@@ -48,7 +53,7 @@ export function AdminNav({
                 key={l.href}
                 href={l.href}
                 aria-current={active === l.href ? "page" : undefined}
-                className={`font-(family-name:--font-space-mono) text-xs font-bold uppercase tracking-[0.05em] transition-colors ${
+                className={`shrink-0 font-(family-name:--font-space-mono) text-xs font-bold uppercase tracking-[0.05em] transition-colors ${
                   active === l.href
                     ? "text-[var(--color-ink)]"
                     : "text-black/60 hover:text-[var(--color-ink)]"
@@ -59,7 +64,7 @@ export function AdminNav({
             ))}
           </nav>
         </div>
-        <div className="flex items-center gap-6">
+        <div className="ml-auto flex shrink-0 items-center gap-6">
           <AdminGlobalSearch />
           <NotificationsDropdown notifications={notifications} unreadCount={unreadCount} userId={adminId} />
           <Link
