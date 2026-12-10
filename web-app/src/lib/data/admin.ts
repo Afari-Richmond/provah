@@ -297,6 +297,235 @@ export async function getAdminAnalytics() {
   };
 }
 
+const ANALYTICS_WINDOW_DAYS = 30;
+
+function hostnameOf(referrer: string): string {
+  try {
+    return new URL(referrer).hostname.replace(/^www\./, "");
+  } catch {
+    return referrer;
+  }
+}
+
+function countBy<T>(values: T[], key: (v: T) => string | null, limit = 5) {
+  const counts = new Map<string, number>();
+  for (const v of values) {
+    const k = key(v);
+    if (!k) continue;
+    counts.set(k, (counts.get(k) ?? 0) + 1);
+  }
+  return Array.from(counts.entries())
+    .map(([label, count]) => ({ label, count }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, limit);
+}
+
+export async function getWebsiteAnalytics() {
+  const supabase = await createClient();
+  const now = new Date();
+  const windowStart = new Date(now);
+  windowStart.setDate(now.getDate() - ANALYTICS_WINDOW_DAYS);
+  const todayStart = new Date(now);
+  todayStart.setHours(0, 0, 0, 0);
+  const weekStart = new Date(now);
+  weekStart.setDate(now.getDate() - 7);
+
+  const [{ data: sessions }, { data: pageviews }, { data: clicks }] = await Promise.all([
+    supabase
+      .from("analytics_sessions")
+      .select("id, first_seen_at, landing_path, referrer")
+      .gte("first_seen_at", windowStart.toISOString()),
+    supabase
+      .from("analytics_pageviews")
+      .select("session_id, path, entered_at, duration_ms")
+      .gte("entered_at", windowStart.toISOString())
+      .order("entered_at", { ascending: true }),
+    supabase
+      .from("analytics_clicks")
+      .select("path, label, created_at")
+      .gte("created_at", windowStart.toISOString()),
+  ]);
+
+  const sessionRows = sessions ?? [];
+  const pageviewRows = pageviews ?? [];
+  const clickRows = clicks ?? [];
+
+  const totalSessions = sessionRows.length;
+  const sessionsToday = sessionRows.filter((s) => new Date(s.first_seen_at) >= todayStart).length;
+  const sessionsThisWeek = sessionRows.filter((s) => new Date(s.first_seen_at) >= weekStart).length;
+  const totalPageviews = pageviewRows.length;
+  const avgPagesPerSession = totalSessions > 0 ? totalPageviews / totalSessions : 0;
+
+  const sessionsByDay: { label: string; count: number }[] = [];
+  for (let i = 13; i >= 0; i--) {
+    const dayStart = new Date(todayStart);
+    dayStart.setDate(todayStart.getDate() - i);
+    const dayEnd = new Date(dayStart);
+    dayEnd.setDate(dayStart.getDate() + 1);
+    sessionsByDay.push({
+      label: dayStart.toLocaleDateString("en-US", { weekday: "short" }),
+      count: sessionRows.filter((s) => {
+        const d = new Date(s.first_seen_at);
+        return d >= dayStart && d < dayEnd;
+      }).length,
+    });
+  }
+
+  // Views + average time-on-page per path.
+  const pathStats = new Map<string, { views: number; totalDuration: number; durationCount: number }>();
+  for (const pv of pageviewRows) {
+    const entry = pathStats.get(pv.path) ?? { views: 0, totalDuration: 0, durationCount: 0 };
+    entry.views += 1;
+    if (typeof pv.duration_ms === "number" && pv.duration_ms > 0) {
+      entry.totalDuration += pv.duration_ms;
+      entry.durationCount += 1;
+    }
+    pathStats.set(pv.path, entry);
+  }
+  const topPages = Array.from(pathStats.entries())
+    .map(([path, s]) => ({
+      path,
+      views: s.views,
+      avgDurationSec: s.durationCount > 0 ? Math.round(s.totalDuration / s.durationCount / 1000) : 0,
+    }))
+    .sort((a, b) => b.views - a.views)
+    .slice(0, 8);
+
+  // Session-scoped path sequences, for bounce rate + navigation flow.
+  const sequenceBySession = new Map<string, string[]>();
+  for (const pv of pageviewRows) {
+    const seq = sequenceBySession.get(pv.session_id) ?? [];
+    seq.push(pv.path);
+    sequenceBySession.set(pv.session_id, seq);
+  }
+  const sessionsWithOnePage = Array.from(sequenceBySession.values()).filter((seq) => seq.length <= 1).length;
+  const bounceRate =
+    sequenceBySession.size > 0 ? Math.round((sessionsWithOnePage / sequenceBySession.size) * 100) : 0;
+
+  const transitions = new Map<string, { from: string; to: string; count: number }>();
+  for (const seq of sequenceBySession.values()) {
+    for (let i = 0; i < seq.length - 1; i++) {
+      const from = seq[i];
+      const to = seq[i + 1];
+      if (from === to) continue;
+      const key = `${from} -> ${to}`;
+      const entry = transitions.get(key) ?? { from, to, count: 0 };
+      entry.count += 1;
+      transitions.set(key, entry);
+    }
+  }
+  const topNextPages = Array.from(transitions.values())
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 6);
+
+  const topLandingPages = countBy(sessionRows, (s) => s.landing_path, 5);
+  const topReferrers = countBy(sessionRows, (s) => (s.referrer ? hostnameOf(s.referrer) : null), 5);
+  const directSessions = sessionRows.filter((s) => !s.referrer).length;
+  const directRate = totalSessions > 0 ? Math.round((directSessions / totalSessions) * 100) : 0;
+
+  const clickCounts = new Map<string, { label: string; path: string; count: number }>();
+  for (const c of clickRows) {
+    const key = `${c.path}::${c.label}`;
+    const entry = clickCounts.get(key) ?? { label: c.label, path: c.path, count: 0 };
+    entry.count += 1;
+    clickCounts.set(key, entry);
+  }
+  const topClicks = Array.from(clickCounts.values())
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 8);
+
+  const insights: { title: string; detail: string }[] = [];
+
+  if (totalSessions >= 5) {
+    if (bounceRate >= 50) {
+      insights.push({
+        title: "Most visitors leave after one page",
+        detail: `${bounceRate}% of visits in the last ${ANALYTICS_WINDOW_DAYS} days view only a single page before leaving — the entry page may not be giving them a reason to explore further.`,
+      });
+    } else if (bounceRate <= 20) {
+      insights.push({
+        title: "Visitors are exploring the site",
+        detail: `Only ${bounceRate}% of visits end after a single page — most people who arrive go on to view more of the site.`,
+      });
+    }
+
+    if (topLandingPages.length > 0) {
+      const top = topLandingPages[0];
+      const share = Math.round((top.count / totalSessions) * 100);
+      insights.push({
+        title: "Main entry point",
+        detail: `${share}% of visits land first on ${top.label}, making it the de facto front door to Provah.`,
+      });
+    }
+
+    if (topNextPages.length > 0) {
+      const top = topNextPages[0];
+      insights.push({
+        title: "Most common next step",
+        detail: `After visiting ${top.from}, people most often go to ${top.to} (${top.count} times in the last ${ANALYTICS_WINDOW_DAYS} days).`,
+      });
+    }
+
+    const pagesWithMeaningfulTraffic = topPages.filter((p) => p.views >= 3 && p.avgDurationSec > 0);
+    if (pagesWithMeaningfulTraffic.length > 0) {
+      const mostEngaging = [...pagesWithMeaningfulTraffic].sort((a, b) => b.avgDurationSec - a.avgDurationSec)[0];
+      insights.push({
+        title: "Most engaging page",
+        detail: `Visitors spend the most time on ${mostEngaging.path} (${mostEngaging.avgDurationSec}s on average) — a sign the content there holds attention.`,
+      });
+      if (pagesWithMeaningfulTraffic.length > 1) {
+        const leastEngaging = [...pagesWithMeaningfulTraffic].sort(
+          (a, b) => a.avgDurationSec - b.avgDurationSec,
+        )[0];
+        if (leastEngaging.path !== mostEngaging.path) {
+          insights.push({
+            title: "Shortest average visit",
+            detail: `${leastEngaging.path} has the shortest average time spent (${leastEngaging.avgDurationSec}s) among pages with meaningful traffic — worth checking whether that's quick-to-scan content or an early drop-off.`,
+          });
+        }
+      }
+    }
+
+    if (topClicks.length > 0) {
+      const top = topClicks[0];
+      insights.push({
+        title: "Most-clicked element",
+        detail: `"${top.label}" on ${top.path} is the most-clicked element site-wide, with ${top.count} clicks in the last ${ANALYTICS_WINDOW_DAYS} days.`,
+      });
+    }
+
+    if (directRate >= 60) {
+      insights.push({
+        title: "Traffic is mostly direct",
+        detail: `${directRate}% of visits arrive with no referrer (typed URL, bookmark, or app link) — external links and search aren't driving much traffic yet.`,
+      });
+    } else if (topReferrers.length > 0) {
+      const top = topReferrers[0];
+      insights.push({
+        title: "Top traffic source",
+        detail: `${top.label} is the biggest external source of traffic, sending ${top.count} visits in the last ${ANALYTICS_WINDOW_DAYS} days.`,
+      });
+    }
+  }
+
+  return {
+    totalSessions,
+    sessionsToday,
+    sessionsThisWeek,
+    totalPageviews,
+    avgPagesPerSession,
+    bounceRate,
+    sessionsByDay,
+    topPages,
+    topLandingPages,
+    topNextPages,
+    topReferrers,
+    directRate,
+    topClicks,
+    insights,
+  };
+}
+
 export async function getAdminDashboardSummary() {
   const supabase = await createClient();
   const now = new Date();

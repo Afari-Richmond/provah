@@ -2,26 +2,45 @@ import { AdminNavBar } from "@/components/layout/AdminNavBar";
 import { Card } from "@/components/ui/Card";
 import { StatCard } from "@/components/ui/StatCard";
 import { Eyebrow } from "@/components/ui/Badge";
-import { getAdminAnalytics } from "@/lib/data/admin";
+import { getAdminAnalytics, getWebsiteAnalytics } from "@/lib/data/admin";
 import { requireRole } from "@/lib/auth";
 
 export default async function AdminAnalyticsPage() {
   await requireRole("admin");
-  const {
-    students,
-    professionals,
-    approvalRate,
-    pending,
-    avgTurnaroundDays,
-    signupsByWeek,
-    totalProjects,
-    publishRate,
-    avgViewsPerProject,
-    topUniversities,
-    topFields,
-  } = await getAdminAnalytics();
+  const [
+    {
+      students,
+      professionals,
+      approvalRate,
+      pending,
+      avgTurnaroundDays,
+      signupsByWeek,
+      totalProjects,
+      publishRate,
+      avgViewsPerProject,
+      topUniversities,
+      topFields,
+    },
+    {
+      totalSessions,
+      sessionsToday,
+      sessionsThisWeek,
+      totalPageviews,
+      avgPagesPerSession,
+      bounceRate,
+      sessionsByDay,
+      topPages,
+      topLandingPages,
+      topNextPages,
+      topReferrers,
+      directRate,
+      topClicks,
+      insights,
+    },
+  ] = await Promise.all([getAdminAnalytics(), getWebsiteAnalytics()]);
 
   const maxSignups = Math.max(1, ...signupsByWeek.map((w) => w.students + w.professionals));
+  const maxSessionsPerDay = Math.max(1, ...sessionsByDay.map((d) => d.count));
 
   return (
     <div className="min-h-screen bg-white">
@@ -165,6 +184,184 @@ export default async function AdminAnalyticsPage() {
               ))}
             </div>
           </Card>
+        </div>
+
+        <h2 className="mt-14 font-(family-name:--font-unbounded) text-2xl font-bold leading-tight text-[var(--color-ink)]">
+          Website traffic
+        </h2>
+        <p className="mt-1 font-(family-name:--font-space-grotesk) text-sm text-black/50">
+          Visitors, clicks, and navigation across the whole site over the last 30 days.
+        </p>
+
+        <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <StatCard value={totalSessions} label="Visits (30d)" />
+          <StatCard value={sessionsToday} label="Visits today" />
+          <StatCard value={sessionsThisWeek} label="Visits this week" />
+          <StatCard value={totalPageviews} label="Pageviews (30d)" />
+        </div>
+
+        <div className="mt-6 grid gap-6 sm:grid-cols-2">
+          <StatCard value={avgPagesPerSession.toFixed(1)} label="Avg. pages / visit" />
+          <StatCard value={`${bounceRate}%`} label="Single-page visits" />
+        </div>
+
+        <Card className="mt-6 p-6 sm:p-8" shadow="dark">
+          <h3 className="font-(family-name:--font-space-mono) text-xs font-bold uppercase tracking-[0.05em] text-black/40">
+            Visits per day
+          </h3>
+          <div className="mt-6 flex h-40 items-end gap-2">
+            {sessionsByDay.map((d, i) => (
+              <div key={`${d.label}-${i}`} className="flex flex-1 flex-col items-center gap-2">
+                <div className="flex h-28 w-full flex-col justify-end">
+                  <div
+                    className="w-full rounded-t-md bg-[var(--color-primary)]"
+                    style={{ height: `${(d.count / maxSessionsPerDay) * 100}%` }}
+                    title={`${d.count} visits`}
+                  />
+                </div>
+                <span className="font-(family-name:--font-space-mono) text-[10px] text-black/40">{d.label}</span>
+              </div>
+            ))}
+          </div>
+        </Card>
+
+        <div className="mt-6 grid gap-6 sm:grid-cols-2">
+          <Card className="p-6 sm:p-8" shadow="dark">
+            <h3 className="font-(family-name:--font-space-mono) text-xs font-bold uppercase tracking-[0.05em] text-black/40">
+              Top pages
+            </h3>
+            <div className="mt-4 flex flex-col gap-3">
+              {topPages.length === 0 && (
+                <p className="font-(family-name:--font-space-grotesk) text-sm text-black/50">Not enough data yet.</p>
+              )}
+              {topPages.map((p) => (
+                <div key={p.path} className="flex items-center justify-between gap-3">
+                  <span className="truncate font-(family-name:--font-space-grotesk) text-sm text-[var(--color-ink)]">
+                    {p.path}
+                  </span>
+                  <span className="shrink-0 font-(family-name:--font-space-mono) text-xs font-bold text-black/50">
+                    {p.views} views{p.avgDurationSec > 0 ? ` · ${p.avgDurationSec}s avg` : ""}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </Card>
+
+          <Card className="p-6 sm:p-8" shadow="dark">
+            <h3 className="font-(family-name:--font-space-mono) text-xs font-bold uppercase tracking-[0.05em] text-black/40">
+              Top landing pages
+            </h3>
+            <div className="mt-4 flex flex-col gap-3">
+              {topLandingPages.length === 0 && (
+                <p className="font-(family-name:--font-space-grotesk) text-sm text-black/50">Not enough data yet.</p>
+              )}
+              {topLandingPages.map((p) => (
+                <div key={p.label} className="flex items-center justify-between gap-3">
+                  <span className="truncate font-(family-name:--font-space-grotesk) text-sm text-[var(--color-ink)]">
+                    {p.label}
+                  </span>
+                  <span className="shrink-0 font-(family-name:--font-space-mono) text-xs font-bold text-black/50">
+                    {p.count}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </Card>
+        </div>
+
+        <div className="mt-6 grid gap-6 sm:grid-cols-2">
+          <Card className="p-6 sm:p-8" shadow="dark">
+            <h3 className="font-(family-name:--font-space-mono) text-xs font-bold uppercase tracking-[0.05em] text-black/40">
+              Where visitors go next
+            </h3>
+            <div className="mt-4 flex flex-col gap-3">
+              {topNextPages.length === 0 && (
+                <p className="font-(family-name:--font-space-grotesk) text-sm text-black/50">Not enough data yet.</p>
+              )}
+              {topNextPages.map((t) => (
+                <div key={`${t.from}->${t.to}`} className="flex items-center justify-between gap-3">
+                  <span className="truncate font-(family-name:--font-space-grotesk) text-sm text-[var(--color-ink)]">
+                    {t.from} <span className="text-black/30">&rarr;</span> {t.to}
+                  </span>
+                  <span className="shrink-0 font-(family-name:--font-space-mono) text-xs font-bold text-black/50">
+                    {t.count}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </Card>
+
+          <Card className="p-6 sm:p-8" shadow="dark">
+            <h3 className="font-(family-name:--font-space-mono) text-xs font-bold uppercase tracking-[0.05em] text-black/40">
+              Most clicked
+            </h3>
+            <div className="mt-4 flex flex-col gap-3">
+              {topClicks.length === 0 && (
+                <p className="font-(family-name:--font-space-grotesk) text-sm text-black/50">Not enough data yet.</p>
+              )}
+              {topClicks.map((c) => (
+                <div key={`${c.path}::${c.label}`} className="flex items-center justify-between gap-3">
+                  <span className="truncate font-(family-name:--font-space-grotesk) text-sm text-[var(--color-ink)]">
+                    {c.label} <span className="text-black/30">on {c.path}</span>
+                  </span>
+                  <span className="shrink-0 font-(family-name:--font-space-mono) text-xs font-bold text-black/50">
+                    {c.count}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </Card>
+        </div>
+
+        <Card className="mt-6 p-6 sm:p-8" shadow="dark">
+          <h3 className="font-(family-name:--font-space-mono) text-xs font-bold uppercase tracking-[0.05em] text-black/40">
+            Traffic sources
+          </h3>
+          <div className="mt-4 flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-3">
+              <span className="font-(family-name:--font-space-grotesk) text-sm text-[var(--color-ink)]">
+                Direct (no referrer)
+              </span>
+              <span className="shrink-0 font-(family-name:--font-space-mono) text-xs font-bold text-black/50">
+                {directRate}%
+              </span>
+            </div>
+            {topReferrers.map((r) => (
+              <div key={r.label} className="flex items-center justify-between gap-3">
+                <span className="truncate font-(family-name:--font-space-grotesk) text-sm text-[var(--color-ink)]">
+                  {r.label}
+                </span>
+                <span className="shrink-0 font-(family-name:--font-space-mono) text-xs font-bold text-black/50">
+                  {r.count}
+                </span>
+              </div>
+            ))}
+          </div>
+        </Card>
+
+        <h2 className="mt-14 font-(family-name:--font-unbounded) text-2xl font-bold leading-tight text-[var(--color-ink)]">
+          Insights
+        </h2>
+        <p className="mt-1 font-(family-name:--font-space-grotesk) text-sm text-black/50">
+          What the traffic data is telling us.
+        </p>
+
+        <div className="mt-6 flex flex-col gap-4">
+          {insights.length === 0 && (
+            <Card className="p-6 sm:p-8" shadow="dark">
+              <p className="font-(family-name:--font-space-grotesk) text-sm text-black/50">
+                Not enough visits yet to surface reliable insights — check back once the site has more traffic.
+              </p>
+            </Card>
+          )}
+          {insights.map((insight) => (
+            <Card key={insight.title} className="p-6 sm:p-8" shadow="dark">
+              <h3 className="font-(family-name:--font-space-grotesk) text-base font-bold text-[var(--color-ink)]">
+                {insight.title}
+              </h3>
+              <p className="mt-1 font-(family-name:--font-space-grotesk) text-sm text-black/60">{insight.detail}</p>
+            </Card>
+          ))}
         </div>
       </main>
     </div>
