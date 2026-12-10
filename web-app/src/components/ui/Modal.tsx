@@ -67,7 +67,11 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-black/40 p-4"
+      // No items-center here — centering a flex item with align-items while
+      // its container scrolls makes the overflowed start of that item
+      // unreachable by scroll in some browsers. margin-auto on the dialog
+      // itself (below) centers it the same way without that trap.
+      className="fixed inset-0 z-[var(--z-modal)] flex justify-center overflow-y-auto bg-black/40 p-4"
       onClick={onClose}
     >
       <div
@@ -76,6 +80,14 @@ export function Modal({
         aria-modal="true"
         aria-labelledby={labelledBy}
         tabIndex={-1}
+        // my-auto, not the backdrop's items-center alone: on a viewport
+        // shorter than the dialog's own content (a long form, or just a
+        // short/landscape mobile viewport), centering with no scroll left
+        // the top of the dialog — title included — clipped above the
+        // visible viewport with no way to reach it. overflow-y-auto on the
+        // backdrop plus my-auto here keeps it centered when it fits and
+        // lets it scroll into view in full when it doesn't.
+        className="my-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {children}

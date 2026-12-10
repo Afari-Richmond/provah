@@ -8,6 +8,13 @@ const MARKETING_HOST = "provah.live";
 const APP_HOST = "app.provah.live";
 const ADMIN_HOST = "admin.provah.live";
 
+// Where the site lived before moving to provah.live — kept only so anyone
+// who still has that old link lands on the real site instead of whatever
+// that domain serves today. Takes effect once this host is pointed at this
+// Vercel project (currently points elsewhere); the redirect itself is a
+// no-op until then.
+const LEGACY_HOSTS = ["provah.richmondafari.me"];
+
 // Every physical /admin/<segment> page, addressed at its own root on the
 // admin host (admin.provah.live/users, not /admin/users).
 const ADMIN_SEGMENTS = [
@@ -50,6 +57,10 @@ export async function updateSession(request: NextRequest) {
   const { search } = request.nextUrl;
   const rawPathname = request.nextUrl.pathname;
   const hostname = request.nextUrl.hostname;
+
+  if (LEGACY_HOSTS.includes(hostname)) {
+    return NextResponse.redirect(new URL(`https://${MARKETING_HOST}${rawPathname}${search}`), 301);
+  }
 
   // app.provah.live / provah.live / admin.provah.live split — only on the
   // real production hosts. Localhost and Vercel preview URLs have no

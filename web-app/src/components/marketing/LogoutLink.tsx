@@ -35,14 +35,25 @@ export function LogoutLink({ style }: { style?: React.CSSProperties }) {
             inset: 0,
             zIndex: 997,
             display: "flex",
-            alignItems: "center",
             justifyContent: "center",
+            overflowY: "auto",
             padding: 16,
             background: "rgba(0,0,0,0.4)",
           }}
         >
+          {/* On a viewport shorter than this dialog's own content, centering
+              with align-items (with no scroll) clipped the top of the
+              dialog — "Log out?" title included — above the visible
+              viewport with no way to reach it. Dropping align-items in
+              favor of margin:auto below centers it the same way when it
+              fits, without making the overflow unreachable by scroll when
+              it doesn't (a known flexbox trap: align-items centering a
+              scrolling item's start is invisible/unreachable in some
+              browsers; margin:auto on the item itself doesn't have that
+              problem). */}
           <div
             style={{
+              margin: "auto",
               width: "100%",
               maxWidth: 380,
               borderRadius: 20,
