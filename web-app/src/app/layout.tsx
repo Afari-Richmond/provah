@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { NavigationSpinner } from "@/components/NavigationSpinner";
+import { AnalyticsTracker } from "@/components/AnalyticsTracker";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_MARKETING_SITE_URL ?? "https://provah.live"),
@@ -28,6 +29,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Suspense fallback={null}>
           <NavigationSpinner />
         </Suspense>
+        <AnalyticsTracker />
       </body>
     </html>
   );

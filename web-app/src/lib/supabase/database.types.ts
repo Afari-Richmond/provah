@@ -78,6 +78,97 @@ export type Database = {
           },
         ]
       }
+      analytics_clicks: {
+        Row: {
+          created_at: string
+          id: string
+          label: string
+          path: string
+          session_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          label: string
+          path: string
+          session_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          label?: string
+          path?: string
+          session_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "analytics_clicks_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "analytics_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      analytics_pageviews: {
+        Row: {
+          duration_ms: number | null
+          entered_at: string
+          id: string
+          path: string
+          session_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          duration_ms?: number | null
+          entered_at?: string
+          id?: string
+          path: string
+          session_id: string
+        }
+        Update: {
+          duration_ms?: number | null
+          entered_at?: string
+          id?: string
+          path?: string
+          session_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "analytics_pageviews_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "analytics_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      analytics_sessions: {
+        Row: {
+          first_seen_at: string
+          id: string
+          landing_path: string
+          last_seen_at: string
+          referrer: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          first_seen_at?: string
+          id: string
+          landing_path: string
+          last_seen_at?: string
+          referrer?: string | null
+        }
+        Update: {
+          first_seen_at?: string
+          id?: string
+          landing_path?: string
+          last_seen_at?: string
+          referrer?: string | null
+        }
+        Relationships: []
+      }
       blocked_users: {
         Row: {
           blocked_id: string
