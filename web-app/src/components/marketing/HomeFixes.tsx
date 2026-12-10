@@ -20,6 +20,18 @@ const FIELD_CARD_TARGETS: Record<string, string> = {
   "framer-1pd932a-container": "/showcase?field=Finance%20%26%20Accounting",
 };
 
+// Single buttons whose Framer internal page-link target doesn't match what
+// the button actually says. Editing the exported HTML's href isn't enough
+// for these — Framer's own hydration runtime re-resolves the link from its
+// bundled page-link table and overwrites it right back (confirmed: the
+// rendered href became "./tracks" even after the static file was fixed to
+// say "/showcase"), so the click has to be intercepted instead.
+const SINGLE_TARGET_REDIRECTS: Record<string, string> = {
+  // Hero's "Browse projects →" — pointed at the internal "Tracks" (Pick a
+  // field) page instead of the actual project listing.
+  "framer-z7tt1d-container": "/showcase",
+};
+
 export function HomeFixes() {
   const router = useRouter();
 
@@ -33,6 +45,24 @@ export function HomeFixes() {
         e.stopPropagation();
         e.stopImmediatePropagation();
         if (e.type === "click") router.push("/signup");
+        return;
+      }
+
+      const singleTargetEl = (e.target as HTMLElement)?.closest(
+        Object.keys(SINGLE_TARGET_REDIRECTS)
+          .map((c) => `.${c}`)
+          .join(", "),
+      );
+      if (singleTargetEl) {
+        const matchedClass = Object.keys(SINGLE_TARGET_REDIRECTS).find((c) =>
+          singleTargetEl.classList.contains(c),
+        );
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        if (e.type === "click" && matchedClass) {
+          router.push(SINGLE_TARGET_REDIRECTS[matchedClass]);
+        }
         return;
       }
 
