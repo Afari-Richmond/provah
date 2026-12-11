@@ -37,7 +37,9 @@ export function HomeDynamicSectionsFix({ projects }: { projects: Project[] }) {
       // match when it did, since the whole component no-ops when the
       // anchor isn't found.
       const heading = Array.from(document.querySelectorAll("*")).find(
-        (el) => el.children.length === 0 && el.textContent?.trim().startsWith("Why professionals"),
+        (el) =>
+          el.children.length === 0 &&
+          el.textContent?.trim().startsWith("Why professionals"),
       );
       if (!heading) return null;
       let el: HTMLElement | null = heading as HTMLElement;
@@ -72,7 +74,9 @@ export function HomeDynamicSectionsFix({ projects }: { projects: Project[] }) {
       anchorRef.current = anchor;
 
       if (!containerRef.current) {
-        const existing = document.querySelectorAll<HTMLDivElement>(`[${MARKER}]`);
+        const existing = document.querySelectorAll<HTMLDivElement>(
+          `[${MARKER}]`,
+        );
         existing.forEach((el) => el.remove());
 
         const container = document.createElement("div");
@@ -125,7 +129,13 @@ export function HomeDynamicSectionsFix({ projects }: { projects: Project[] }) {
 
   return createPortal(
     <>
-      <section style={{ padding: "80px 32px", textAlign: "center", background: "#fff" }}>
+      <section
+        style={{
+          padding: "80px 32px",
+          textAlign: "center",
+          background: "#fff",
+        }}
+      >
         <span
           style={{
             fontFamily: "'Space Mono', monospace",
@@ -258,7 +268,13 @@ export function HomeDynamicSectionsFix({ projects }: { projects: Project[] }) {
                 height: 12,
               }}
             >
-              <path d="M2 9c20-7 48-7 66 1" stroke="#8B6CF0" strokeWidth="4" strokeLinecap="round" fill="none" />
+              <path
+                d="M2 9c20-7 48-7 66 1"
+                stroke="#8B6CF0"
+                strokeWidth="4"
+                strokeLinecap="round"
+                fill="none"
+              />
             </svg>
           </span>{" "}
           of our student innovators
@@ -271,93 +287,129 @@ export function HomeDynamicSectionsFix({ projects }: { projects: Project[] }) {
             color: "rgba(255,255,255,0.6)",
           }}
         >
-          Real final-year students, now building things people can actually find.
+          Real final-year students, now building things people can actually
+          find.
         </p>
-        <div
-          style={{
-            marginTop: 40,
-            maxWidth: 1100,
-            marginInline: "auto",
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-            gap: 28,
-            textAlign: "left",
-          }}
-        >
-          {featuredStudents.map((s, i) => (
-            <Link
-              key={s.studentId}
-              href={`/profile/${s.studentId}`}
+        {featuredStudents.length === 0 ? (
+          <div
+            style={{
+              marginTop: 32,
+              maxWidth: 420,
+              marginInline: "auto",
+              padding: "32px 24px",
+              borderRadius: 20,
+              border: "2px dashed rgba(255,255,255,0.25)",
+            }}
+          >
+            <p
               style={{
-                display: "block",
-                background: "#fff",
-                borderRadius: 20,
-                border: "3px solid #161216",
-                boxShadow: "6px 6px 0 #161216",
-                padding: "28px 20px",
-                textAlign: "center",
-                textDecoration: "none",
-                transform: `rotate(${i % 2 === 0 ? -2 : 2}deg)`,
+                fontFamily: "'Unbounded', sans-serif",
+                fontSize: 16,
+                fontWeight: 700,
+                color: "#fff",
+                margin: 0,
               }}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={s.avatarUrl}
-                alt=""
-                width={72}
-                height={72}
+              No student profiles yet
+            </p>
+            <p
+              style={{
+                marginTop: 8,
+                fontFamily: "'Space Grotesk', sans-serif",
+                fontSize: 14,
+                color: "rgba(255,255,255,0.55)",
+              }}
+            >
+              Publish the first project to be featured here.
+            </p>
+          </div>
+        ) : (
+          <div
+            style={{
+              marginTop: 40,
+              maxWidth: 1100,
+              marginInline: "auto",
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+              gap: 28,
+              textAlign: "left",
+            }}
+          >
+            {featuredStudents.map((s, i) => (
+              <Link
+                key={s.studentId}
+                href={`/profile/${s.studentId}`}
                 style={{
-                  width: 72,
-                  height: 72,
-                  borderRadius: "50%",
-                  objectFit: "cover",
-                  margin: "0 auto",
                   display: "block",
+                  background: "#fff",
+                  borderRadius: 20,
                   border: "3px solid #161216",
-                }}
-              />
-              <span
-                style={{
-                  display: "inline-block",
-                  marginTop: 16,
-                  padding: "6px 14px",
-                  borderRadius: 999,
-                  background: CARD_TAG_COLORS[i % CARD_TAG_COLORS.length],
-                  color: "#161216",
-                  fontFamily: "'Space Mono', monospace",
-                  fontSize: 11,
-                  fontWeight: 700,
-                  textTransform: "uppercase",
-                  letterSpacing: "0.03em",
+                  boxShadow: "6px 6px 0 #161216",
+                  padding: "28px 20px",
+                  textAlign: "center",
+                  textDecoration: "none",
+                  transform: `rotate(${i % 2 === 0 ? -2 : 2}deg)`,
                 }}
               >
-                {s.field}
-              </span>
-              <p
-                style={{
-                  marginTop: 14,
-                  fontFamily: "'Unbounded', sans-serif",
-                  fontSize: 17,
-                  fontWeight: 700,
-                  color: "#161216",
-                }}
-              >
-                {s.name}
-              </p>
-              <p
-                style={{
-                  marginTop: 6,
-                  fontFamily: "'Space Grotesk', sans-serif",
-                  fontSize: 14,
-                  lineHeight: 1.5,
-                  color: "rgba(22,18,22,0.6)",
-                }}
-              >
-                {s.bio}
-              </p>
-            </Link>
-          ))}
-        </div>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={s.avatarUrl}
+                  alt=""
+                  width={72}
+                  height={72}
+                  style={{
+                    width: 72,
+                    height: 72,
+                    borderRadius: "50%",
+                    objectFit: "cover",
+                    margin: "0 auto",
+                    display: "block",
+                    border: "3px solid #161216",
+                  }}
+                />
+                <span
+                  style={{
+                    display: "inline-block",
+                    marginTop: 16,
+                    padding: "6px 14px",
+                    borderRadius: 999,
+                    background: CARD_TAG_COLORS[i % CARD_TAG_COLORS.length],
+                    color: "#161216",
+                    fontFamily: "'Space Mono', monospace",
+                    fontSize: 11,
+                    fontWeight: 700,
+                    textTransform: "uppercase",
+                    letterSpacing: "0.03em",
+                  }}
+                >
+                  {s.field}
+                </span>
+                <p
+                  style={{
+                    marginTop: 14,
+                    fontFamily: "'Unbounded', sans-serif",
+                    fontSize: 17,
+                    fontWeight: 700,
+                    color: "#161216",
+                  }}
+                >
+                  {s.name}
+                </p>
+                <p
+                  style={{
+                    marginTop: 6,
+                    fontFamily: "'Space Grotesk', sans-serif",
+                    fontSize: 14,
+                    lineHeight: 1.5,
+                    color: "rgba(22,18,22,0.6)",
+                  }}
+                >
+                  {s.bio}
+                </p>
+              </Link>
+            ))}
+          </div>
+        )}
       </section>
     </>,
     host,
