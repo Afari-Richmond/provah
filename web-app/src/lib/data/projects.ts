@@ -36,6 +36,7 @@ function mapProject(
     githubUrl: row.github_url ?? undefined,
     demoUrl: row.demo_url ?? undefined,
     thesisUrl: row.thesis_url ?? undefined,
+    thesisFileUrl: row.thesis_file_url ?? undefined,
     documents: (row.project_documents ?? []).map((d) => ({
       id: d.id,
       label: d.label,

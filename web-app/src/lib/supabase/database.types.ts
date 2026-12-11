@@ -973,6 +973,7 @@ export type Database = {
           student_id: string
           tags: string[]
           tech_stack: string[]
+          thesis_file_url: string | null
           thesis_url: string | null
           title: string
           university: string | null
@@ -995,6 +996,7 @@ export type Database = {
           student_id: string
           tags?: string[]
           tech_stack?: string[]
+          thesis_file_url?: string | null
           thesis_url?: string | null
           title: string
           university?: string | null
@@ -1016,6 +1018,7 @@ export type Database = {
           student_id?: string
           tags?: string[]
           tech_stack?: string[]
+          thesis_file_url?: string | null
           thesis_url?: string | null
           title?: string
           university?: string | null

@@ -28,9 +28,22 @@ type ProjectFormInput = {
   githubUrl?: string;
   demoUrl?: string;
   thesisUrl?: string;
+  thesisFileUrl?: string | null;
   imageUrl?: string | null;
   submitForReview?: boolean;
 };
+
+// uploadToBucket() always returns a public URL under the caller's own
+// folder in "project-media" — reject anything else so a thesis file URL
+// can't be forged to point at someone else's upload (same reasoning as
+// updateAvatarUrl's check in lib/actions/profile.ts).
+function assertOwnProjectMediaUrl(url: string | null | undefined, studentId: string) {
+  if (!url) return;
+  const expectedPrefix = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/project-media/${studentId}/`;
+  if (!url.startsWith(expectedPrefix)) {
+    throw new Error("Invalid thesis file URL");
+  }
+}
 
 async function upsertTeamMembers(
   supabase: Awaited<ReturnType<typeof createClient>>,
@@ -47,6 +60,7 @@ async function upsertTeamMembers(
 export async function createProject(input: ProjectFormInput) {
   const profile = await requireRole("student");
   const supabase = await createClient();
+  assertOwnProjectMediaUrl(input.thesisFileUrl, profile.id);
 
   const { data, error } = await supabase
     .from("projects")
@@ -61,6 +75,7 @@ export async function createProject(input: ProjectFormInput) {
       github_url: input.githubUrl || null,
       demo_url: input.demoUrl || null,
       thesis_url: input.thesisUrl || null,
+      thesis_file_url: input.thesisFileUrl || null,
       image_url: input.imageUrl || null,
       university: profile.university ?? null,
       status: input.submitForReview ? "pending_review" : "draft",
@@ -88,6 +103,7 @@ export async function updateProject(projectId: string, input: ProjectFormInput) 
   if (!existing || existing.student_id !== profile.id) {
     throw new Error("You can only edit your own projects");
   }
+  assertOwnProjectMediaUrl(input.thesisFileUrl, profile.id);
 
   const nextStatus = existing.status === "rejected" ? "pending_review" : existing.status;
 
@@ -103,6 +119,7 @@ export async function updateProject(projectId: string, input: ProjectFormInput) 
       github_url: input.githubUrl || null,
       demo_url: input.demoUrl || null,
       thesis_url: input.thesisUrl || null,
+      thesis_file_url: input.thesisFileUrl || null,
       image_url: input.imageUrl || null,
       status: nextStatus,
       rejection_reason: nextStatus === "pending_review" ? null : undefined,

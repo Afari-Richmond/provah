@@ -13,6 +13,7 @@ import { ProjectViewsChart } from "@/components/project/ProjectViewsChart";
 import { toggleBookmark, incrementProjectViews, reportProject } from "@/lib/actions/projects";
 import { startConversation } from "@/lib/actions/messaging";
 import { showErrorPopup } from "@/lib/popup";
+import { getThesisPreviewUrl } from "@/lib/thesis";
 import type { Profile, Project, ProjectComment } from "@/lib/types";
 
 const fieldDot: Record<string, string> = {
@@ -58,6 +59,8 @@ export function ProjectDetailView({
   const canMessage = viewer.role !== "professional" || viewer.verified;
   const images = project.documents.filter((d) => d.kind === "image");
   const otherDocs = project.documents.filter((d) => d.kind !== "image");
+  const thesisPreviewUrl = getThesisPreviewUrl(project.thesisUrl, project.thesisFileUrl);
+  const thesisOpenUrl = project.thesisFileUrl || project.thesisUrl;
 
   useEffect(() => {
     if (!isOwner) incrementProjectViews(project.id);
@@ -234,6 +237,33 @@ export function ProjectDetailView({
             </Card>
           )}
 
+          {thesisPreviewUrl && (
+            <Card className="p-6" shadow="dark">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="font-(family-name:--font-space-mono) text-xs font-bold uppercase tracking-[0.05em] text-black/40">
+                  Thesis / write-up
+                </h2>
+                {thesisOpenUrl && (
+                  <a
+                    href={thesisOpenUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="shrink-0 font-(family-name:--font-space-mono) text-[11px] font-bold uppercase tracking-[0.03em] text-[var(--color-primary)]"
+                  >
+                    Open in new tab ↗
+                  </a>
+                )}
+              </div>
+              <div className="pv-border mt-3 overflow-hidden rounded-2xl">
+                <iframe
+                  src={thesisPreviewUrl}
+                  title={`${project.title} thesis preview`}
+                  className="aspect-[3/4] w-full sm:aspect-[16/10]"
+                />
+              </div>
+            </Card>
+          )}
+
           {otherDocs.length > 0 && (
             <Card className="p-6" shadow="dark">
               <h2 className="font-(family-name:--font-space-mono) text-xs font-bold uppercase tracking-[0.05em] text-black/40">
@@ -272,7 +302,7 @@ export function ProjectDetailView({
               ))}
             </div>
 
-            {(project.githubUrl || project.demoUrl || project.thesisUrl) && (
+            {(project.githubUrl || project.demoUrl || thesisOpenUrl) && (
               <div className="mt-5 flex flex-col gap-2 border-t border-dashed border-black/15 pt-4">
                 {project.githubUrl && (
                   <a
@@ -294,9 +324,9 @@ export function ProjectDetailView({
                     View live demo →
                   </a>
                 )}
-                {project.thesisUrl && (
+                {thesisOpenUrl && (
                   <a
-                    href={project.thesisUrl}
+                    href={thesisOpenUrl}
                     target="_blank"
                     rel="noreferrer"
                     className="font-(family-name:--font-space-mono) text-xs font-bold uppercase tracking-[0.03em] text-[var(--color-primary)]"

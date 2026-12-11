@@ -40,6 +40,7 @@ export type Project = {
   githubUrl?: string;
   demoUrl?: string;
   thesisUrl?: string;
+  thesisFileUrl?: string;
   documents: ProjectDocument[];
   imageUrl?: string;
   views: number;

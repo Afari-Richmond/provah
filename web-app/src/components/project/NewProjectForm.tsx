@@ -24,6 +24,8 @@ type FormState = {
   githubUrl: string;
   demoUrl: string;
   thesisUrl: string;
+  thesisFileUrl: string | null;
+  thesisFileName: string | null;
   imageUrl: string | null;
 };
 
@@ -38,6 +40,8 @@ const initialForm: FormState = {
   githubUrl: "",
   demoUrl: "",
   thesisUrl: "",
+  thesisFileUrl: null,
+  thesisFileName: null,
   imageUrl: null,
 };
 
@@ -50,6 +54,7 @@ export function NewProjectForm({ userId }: { userId: string }) {
   const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
   const [isPending, startTransition] = useTransition();
   const [uploading, setUploading] = useState(false);
+  const [uploadingThesis, setUploadingThesis] = useState(false);
   const hasInteracted = useRef(false);
 
   async function handleThumbnailChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -61,6 +66,19 @@ export function NewProjectForm({ userId }: { userId: string }) {
       update("imageUrl", url);
     } finally {
       setUploading(false);
+    }
+  }
+
+  async function handleThesisFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingThesis(true);
+    try {
+      const url = await uploadToBucket("project-media", userId, file);
+      update("thesisFileUrl", url);
+      update("thesisFileName", file.name);
+    } finally {
+      setUploadingThesis(false);
     }
   }
 
@@ -134,6 +152,7 @@ export function NewProjectForm({ userId }: { userId: string }) {
           githubUrl: form.githubUrl,
           demoUrl: form.demoUrl,
           thesisUrl: form.thesisUrl,
+          thesisFileUrl: form.thesisFileUrl,
           imageUrl: form.imageUrl,
           submitForReview: !asDraft,
         });
@@ -306,13 +325,51 @@ export function NewProjectForm({ userId }: { userId: string }) {
               value={form.demoUrl}
               onChange={(e) => update("demoUrl", e.target.value)}
             />
-            <TextField
-              label="Thesis link"
-              hint="Optional"
-              placeholder="https://drive.google.com/your-thesis"
-              value={form.thesisUrl}
-              onChange={(e) => update("thesisUrl", e.target.value)}
-            />
+            <div>
+              <div className="mb-2 font-(family-name:--font-space-mono) text-xs font-bold uppercase tracking-[0.05em] text-[var(--color-ink)]">
+                Thesis / write-up
+              </div>
+              <span className="mb-2 block font-(family-name:--font-space-grotesk) text-xs text-black/40">
+                Optional — paste a link, or upload the PDF directly if you don&apos;t have anywhere to host it
+              </span>
+              <TextField
+                label="Link"
+                hint="e.g. Google Drive"
+                placeholder="https://drive.google.com/your-thesis"
+                value={form.thesisUrl}
+                onChange={(e) => update("thesisUrl", e.target.value)}
+              />
+              <div className="mt-3">
+                {form.thesisFileUrl ? (
+                  <div className="pv-border flex items-center justify-between gap-3 rounded-2xl bg-[var(--color-surface)] px-4 py-3">
+                    <span className="flex min-w-0 items-center gap-2 font-(family-name:--font-space-grotesk) text-sm text-[var(--color-ink)]">
+                      📄 <span className="truncate">{form.thesisFileName}</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        update("thesisFileUrl", null);
+                        update("thesisFileName", null);
+                      }}
+                      className="pv-border flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-xs font-bold"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ) : (
+                  <label className="pv-border flex cursor-pointer items-center justify-center gap-2 rounded-2xl border-dashed bg-[var(--color-surface)] py-4 text-center">
+                    {uploadingThesis ? (
+                      <Spinner size={16} />
+                    ) : (
+                      <span className="font-(family-name:--font-space-mono) text-xs font-bold uppercase tracking-[0.03em] text-[var(--color-primary)]">
+                        Or upload a PDF
+                      </span>
+                    )}
+                    <input type="file" accept="application/pdf" onChange={handleThesisFileChange} className="hidden" />
+                  </label>
+                )}
+              </div>
+            </div>
             <div>
               <div className="mb-2 font-(family-name:--font-space-mono) text-xs font-bold uppercase tracking-[0.05em] text-[var(--color-ink)]">
                 Media &amp; documents

@@ -31,8 +31,10 @@ export function EditProjectForm({ project }: { project: Project }) {
   const [githubUrl, setGithubUrl] = useState(project.githubUrl ?? "");
   const [demoUrl, setDemoUrl] = useState(project.demoUrl ?? "");
   const [thesisUrl, setThesisUrl] = useState(project.thesisUrl ?? "");
+  const [thesisFileUrl, setThesisFileUrl] = useState(project.thesisFileUrl ?? null);
   const [imageUrl, setImageUrl] = useState(project.imageUrl ?? null);
   const [uploadingThumbnail, setUploadingThumbnail] = useState(false);
+  const [uploadingThesis, setUploadingThesis] = useState(false);
   const [uploadingGalleryItem, setUploadingGalleryItem] = useState(false);
   const [documents, setDocuments] = useState<ProjectDocument[]>(project.documents);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -49,6 +51,18 @@ export function EditProjectForm({ project }: { project: Project }) {
       setImageUrl(url);
     } finally {
       setUploadingThumbnail(false);
+    }
+  }
+
+  async function handleThesisFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingThesis(true);
+    try {
+      const url = await uploadToBucket("project-media", project.studentId, file);
+      setThesisFileUrl(url);
+    } finally {
+      setUploadingThesis(false);
     }
   }
 
@@ -86,6 +100,7 @@ export function EditProjectForm({ project }: { project: Project }) {
         githubUrl,
         demoUrl,
         thesisUrl,
+        thesisFileUrl,
         imageUrl,
       });
     });
@@ -174,7 +189,52 @@ export function EditProjectForm({ project }: { project: Project }) {
         <TagInput label="Team members" tags={team} onChange={setTeam} />
         <TextField label="GitHub link" value={githubUrl} onChange={(e) => setGithubUrl(e.target.value)} />
         <TextField label="Live demo link" hint="Optional" value={demoUrl} onChange={(e) => setDemoUrl(e.target.value)} />
-        <TextField label="Thesis link" hint="Optional" value={thesisUrl} onChange={(e) => setThesisUrl(e.target.value)} />
+        <div>
+          <div className="mb-2 font-(family-name:--font-space-mono) text-xs font-bold uppercase tracking-[0.05em] text-[var(--color-ink)]">
+            Thesis / write-up
+          </div>
+          <span className="mb-2 block font-(family-name:--font-space-grotesk) text-xs text-black/40">
+            Optional — paste a link, or upload the PDF directly if you don&apos;t have anywhere to host it
+          </span>
+          <TextField
+            label="Link"
+            hint="e.g. Google Drive"
+            value={thesisUrl}
+            onChange={(e) => setThesisUrl(e.target.value)}
+          />
+          <div className="mt-3">
+            {thesisFileUrl ? (
+              <div className="pv-border flex items-center justify-between gap-3 rounded-2xl bg-[var(--color-surface)] px-4 py-3">
+                <a
+                  href={thesisFileUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex min-w-0 items-center gap-2 font-(family-name:--font-space-grotesk) text-sm text-[var(--color-ink)] hover:underline"
+                >
+                  📄 <span className="truncate">Uploaded PDF</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setThesisFileUrl(null)}
+                  className="pv-border flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-xs font-bold"
+                >
+                  ✕
+                </button>
+              </div>
+            ) : (
+              <label className="pv-border flex cursor-pointer items-center justify-center gap-2 rounded-2xl border-dashed bg-[var(--color-surface)] py-4 text-center">
+                {uploadingThesis ? (
+                  <Spinner size={16} />
+                ) : (
+                  <span className="font-(family-name:--font-space-mono) text-xs font-bold uppercase tracking-[0.03em] text-[var(--color-primary)]">
+                    Or upload a PDF
+                  </span>
+                )}
+                <input type="file" accept="application/pdf" onChange={handleThesisFileChange} className="hidden" />
+              </label>
+            )}
+          </div>
+        </div>
       </Card>
 
       <Card className="mt-6 flex flex-col gap-4 p-6 sm:p-8" shadow="dark">

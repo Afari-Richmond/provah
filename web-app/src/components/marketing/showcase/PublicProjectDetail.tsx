@@ -3,6 +3,7 @@ import { PublicProjectCard } from "@/components/marketing/showcase/PublicProject
 import { MiniAvatar } from "@/components/marketing/showcase/MiniAvatar";
 import type { Project } from "@/lib/types";
 import { FIELD_COLORS as fieldColor } from "@/lib/fields";
+import { getThesisPreviewUrl } from "@/lib/thesis";
 
 function SectionCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -53,7 +54,8 @@ export function PublicProjectDetail({
   const inferredThesis = project.documents.find(
     (d) => d.label.toLowerCase().includes("thesis") || d.kind === "pdf",
   );
-  const thesisHref = project.thesisUrl || inferredThesis?.url;
+  const thesisHref = project.thesisUrl || project.thesisFileUrl || inferredThesis?.url;
+  const thesisPreviewUrl = getThesisPreviewUrl(project.thesisUrl, project.thesisFileUrl) ?? getThesisPreviewUrl(inferredThesis?.url, null);
   const images = project.documents.filter((d) => d.kind === "image");
   const heroImage = project.imageUrl || images[0]?.url;
 
@@ -214,6 +216,44 @@ export function PublicProjectDetail({
                   </div>
                 ))}
               </div>
+            </SectionCard>
+          )}
+
+          {thesisPreviewUrl && (
+            <SectionCard title="Thesis / write-up">
+              <div
+                style={{
+                  borderRadius: 16,
+                  overflow: "hidden",
+                  border: "2px solid #161216",
+                }}
+              >
+                <iframe
+                  src={thesisPreviewUrl}
+                  title={`${project.title} thesis preview`}
+                  style={{ display: "block", width: "100%", aspectRatio: "3/4", border: 0 }}
+                />
+              </div>
+              {thesisHref && (
+                <a
+                  href={thesisHref}
+                  target="_blank"
+                  rel="noreferrer"
+                  style={{
+                    display: "inline-block",
+                    marginTop: 10,
+                    fontFamily: "'Space Mono', monospace",
+                    fontSize: 11,
+                    fontWeight: 700,
+                    textTransform: "uppercase",
+                    letterSpacing: "0.03em",
+                    color: "#6C4CE0",
+                    textDecoration: "none",
+                  }}
+                >
+                  Open in new tab ↗
+                </a>
+              )}
             </SectionCard>
           )}
 
