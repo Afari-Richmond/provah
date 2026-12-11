@@ -1,11 +1,34 @@
 "use client";
 
 import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 
 const CONSOLIDATED_MARKER = "data-provah-footer-line";
 
 export function FooterFixes() {
+  const router = useRouter();
+
   useEffect(() => {
+    // The footer's "Categories" link still carries Framer's internal
+    // "Tracks" page-link target (same root cause as the hero's "Browse
+    // projects" button in HomeFixes.tsx) — a real full-page hit to /tracks
+    // that only resolves to /categories via the server-side redirect in
+    // next.config.ts. Framer's hydration re-resolves and overwrites the
+    // href right back even after editing the exported HTML, so intercept
+    // the click instead of patching the href.
+    function onClick(e: MouseEvent) {
+      const anchor = (e.target as HTMLElement | null)?.closest("a");
+      const href = anchor?.getAttribute("href") ?? "";
+      if (href !== "/tracks" && !href.startsWith("/tracks/") && href !== "./tracks" && !href.startsWith("./tracks/")) {
+        return;
+      }
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      router.push("/categories");
+    }
+    document.addEventListener("click", onClick, true);
+
     function run() {
       // Swap the footer wordmark for the current logo, on both the
       // desktop and mobile Framer variants.
@@ -94,8 +117,11 @@ export function FooterFixes() {
     const observer = new MutationObserver(run);
     run();
     observer.observe(document.body, { childList: true, subtree: true });
-    return () => observer.disconnect();
-  }, []);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("click", onClick, true);
+    };
+  }, [router]);
 
   return null;
 }
