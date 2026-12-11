@@ -145,6 +145,17 @@ export function HomeFixes() {
       // badge-sized perfect circle positioned in the hero's top-right corner
       // (where this is the only such element on the page) is distinctive
       // enough on its own.
+      //
+      // The top-offset bound existed to scope this to the hero and nothing
+      // further down the page, but it was tuned against the desktop layout
+      // (everything fits above 500px there) — on mobile the headline/body
+      // text and nav stack above the hero image, pushing this same badge
+      // down past ~770px, so at the old threshold it was never found and
+      // sat there with Framer's wrapped "Free Collaboration" text visibly
+      // overflowing the circle. Below Framer's own ~810px mobile breakpoint,
+      // allow a much deeper scan — verified against the live page that this
+      // doesn't pick up anything else circular further down either layout.
+      const topLimit = window.innerWidth < 810 ? 1500 : 500;
       let node: Element | null = el;
       for (let i = 0; i < maxDepth && node; i++) {
         const rect = node.getBoundingClientRect();
@@ -152,7 +163,7 @@ export function HomeFixes() {
           rect.width > 40 &&
           rect.width < 300 &&
           Math.abs(rect.width - rect.height) < 4 &&
-          rect.top < 500 &&
+          rect.top < topLimit &&
           rect.left > window.innerWidth * 0.5
         ) {
           const radius = parseFloat(getComputedStyle(node).borderRadius);
