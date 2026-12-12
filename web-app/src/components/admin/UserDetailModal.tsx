@@ -10,7 +10,7 @@ import { StatusPill } from "@/components/ui/Badge";
 import { Spinner } from "@/components/ui/Spinner";
 import { selectChevronStyle } from "@/components/ui/Field";
 import { timeAgo } from "@/lib/format";
-import { loadAdminUserDetail, changeUserRole } from "@/lib/actions/admin";
+import { loadAdminUserDetail, changeUserRole, sendProjectSubmissionReminder } from "@/lib/actions/admin";
 import { startConversationWithUser } from "@/lib/actions/messaging";
 import type { AdminUser, AdminUserDetail } from "@/lib/data/admin";
 
@@ -25,6 +25,8 @@ export function UserDetailModal({
   const [detail, setDetail] = useState<AdminUserDetail | null>(null);
   const [role, setRole] = useState<AdminUser["role"]>("student");
   const [roleError, setRoleError] = useState<string | null>(null);
+  const [reminderState, setReminderState] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  const [reminderError, setReminderError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
   const titleId = useId();
 
@@ -38,6 +40,8 @@ export function UserDetailModal({
     setDetail(null);
     setRoleError(null);
     setRole(user.role);
+    setReminderState("idle");
+    setReminderError(null);
   }
 
   useEffect(() => {
@@ -46,6 +50,21 @@ export function UserDetailModal({
   }, [user]);
 
   const loading = Boolean(user) && detail === null;
+
+  function sendReminder() {
+    if (!user) return;
+    setReminderState("sending");
+    setReminderError(null);
+    startTransition(async () => {
+      try {
+        await sendProjectSubmissionReminder(user.id);
+        setReminderState("sent");
+      } catch (err) {
+        setReminderState("error");
+        setReminderError(err instanceof Error ? err.message : "Couldn't send reminder.");
+      }
+    });
+  }
 
   function saveRole(next: AdminUser["role"]) {
     if (!user) return;
@@ -163,6 +182,24 @@ export function UserDetailModal({
                     <a href={detail.portfolioUrl} target="_blank" rel="noopener noreferrer">
                       Portfolio ↗
                     </a>
+                  )}
+                </div>
+              )}
+
+              {user.role === "student" && detail.projects.length === 0 && (
+                <div className="mt-6">
+                  <Button
+                    variant="secondary"
+                    onClick={sendReminder}
+                    loading={reminderState === "sending"}
+                    disabled={reminderState === "sent"}
+                  >
+                    {reminderState === "sent" ? "Reminder sent ✓" : "Remind to submit a project"}
+                  </Button>
+                  {reminderState === "error" && (
+                    <p role="alert" className="mt-2 font-(family-name:--font-space-grotesk) text-xs text-[var(--color-danger)]">
+                      {reminderError}
+                    </p>
                   )}
                 </div>
               )}

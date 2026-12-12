@@ -15,7 +15,7 @@ import {
 import { logAdminAction } from "@/lib/auditLog";
 import { awardBadge } from "@/lib/badges";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { notifyAdminAccountInvited } from "@/lib/notifications/email";
+import { notifyAdminAccountInvited, notifyProjectReminder } from "@/lib/notifications/email";
 
 export async function loadMoreAdminUsers(offset: number) {
   await requireRole("admin");
@@ -59,6 +59,30 @@ export async function changeUserRole(userId: string, newRole: "student" | "profe
   await logAdminAction(supabase, admin.id, "change_role", "user", userId, `→ ${newRole}`);
   revalidatePath("/admin/users");
   revalidatePath("/admin/professionals");
+}
+
+// Re-checks role and project count server-side rather than trusting the
+// modal's own gating (which only hides the button) — same defensive
+// pattern as changeUserRole's last-admin check above.
+export async function sendProjectSubmissionReminder(userId: string) {
+  const admin = await requireRole("admin");
+  const supabase = await createClient();
+
+  const { data: target } = await supabase.from("profiles").select("role").eq("id", userId).single();
+  if (!target || target.role !== "student") {
+    throw new Error("Reminders can only be sent to students.");
+  }
+
+  const { count } = await supabase
+    .from("projects")
+    .select("id", { count: "exact", head: true })
+    .eq("student_id", userId);
+  if ((count ?? 0) > 0) {
+    throw new Error("This student has already submitted a project.");
+  }
+
+  await notifyProjectReminder(userId);
+  await logAdminAction(supabase, admin.id, "send_project_reminder", "user", userId);
 }
 
 export async function loadMoreAuditLog(offset: number) {

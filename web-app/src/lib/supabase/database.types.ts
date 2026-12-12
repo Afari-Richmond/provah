@@ -714,6 +714,7 @@ export type Database = {
           created_at: string
           field_of_study: string | null
           id: string
+          is_demo: boolean
           last_seen_at: string | null
           linkedin_url: string | null
           location: string | null
@@ -740,6 +741,7 @@ export type Database = {
           created_at?: string
           field_of_study?: string | null
           id: string
+          is_demo?: boolean
           last_seen_at?: string | null
           linkedin_url?: string | null
           location?: string | null
@@ -765,6 +767,7 @@ export type Database = {
           created_at?: string
           field_of_study?: string | null
           id?: string
+          is_demo?: boolean
           last_seen_at?: string | null
           linkedin_url?: string | null
           location?: string | null

@@ -219,6 +219,26 @@ export async function notifyAdminAccountInvited(email: string, name: string, inv
   });
 }
 
+// Manually triggered by an admin from a student's profile (not automatic,
+// not repeating) — so unlike the opt-outable notifications above, this
+// doesn't check notification_preferences. An admin choosing to nudge one
+// specific student is a deliberate one-off action, not the kind of
+// recurring notification those preferences exist to let someone turn off.
+export async function notifyProjectReminder(studentId: string) {
+  const user = await getNotifiableUser(studentId);
+  if (!user) return;
+
+  await sendEmail({
+    to: user.email,
+    subject: "Don't forget to submit your project on Provah",
+    html: wrapEmail(
+      "Your final-year project deserves an audience",
+      `Hi ${user.name}, you signed up on Provah but haven't submitted a project yet. It only takes a few minutes, and once it's reviewed it'll be visible to industry professionals who can help take it further.`,
+      { label: "Submit your project", url: `${APP_URL}/projects/new` },
+    ),
+  });
+}
+
 // A visitor-submitted contact form has no account/notification-preferences
 // row to check against — always sends, straight to the team inbox, with
 // reply-to set to the submitter so replying from the inbox goes directly
