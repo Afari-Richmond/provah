@@ -121,7 +121,11 @@ export function HomeDynamicSectionsFix({ projects }: { projects: Project[] }) {
       studentId: p.studentId,
       name: p.studentName,
       field: p.field,
-      bio: truncate(p.problem),
+      // A "meet the person" card, not a second look at their project (that's
+      // the section above) — their own project's problem statement doesn't
+      // belong here even truncated, so fall back to what we already know
+      // about them as a student.
+      bio: p.university ? `Student at ${p.university}` : "Building on Provah",
       avatarUrl: p.studentAvatar || getAvatarUrl(p.studentId, 144),
     });
     if (featuredStudents.length === 4) break;
@@ -417,8 +421,3 @@ export function HomeDynamicSectionsFix({ projects }: { projects: Project[] }) {
 }
 
 const CARD_TAG_COLORS = ["#FFC599", "#D4C5FA", "#A8E6C1", "#F6B8DD"];
-
-function truncate(text: string, max = 100) {
-  const t = text.trim();
-  return t.length > max ? `${t.slice(0, max).trimEnd()}…` : t;
-}

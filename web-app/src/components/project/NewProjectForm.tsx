@@ -314,6 +314,7 @@ export function NewProjectForm({ userId }: { userId: string }) {
           <div className="flex flex-col gap-5">
             <TextField
               label="GitHub link"
+              hint="Optional"
               placeholder="https://github.com/you/project"
               value={form.githubUrl}
               onChange={(e) => update("githubUrl", e.target.value)}

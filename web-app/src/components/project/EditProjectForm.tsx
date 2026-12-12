@@ -187,7 +187,7 @@ export function EditProjectForm({ project }: { project: Project }) {
         />
         <TagInput label="Tools" tags={techStack} onChange={setTechStack} />
         <TagInput label="Team members" tags={team} onChange={setTeam} />
-        <TextField label="GitHub link" value={githubUrl} onChange={(e) => setGithubUrl(e.target.value)} />
+        <TextField label="GitHub link" hint="Optional" value={githubUrl} onChange={(e) => setGithubUrl(e.target.value)} />
         <TextField label="Live demo link" hint="Optional" value={demoUrl} onChange={(e) => setDemoUrl(e.target.value)} />
         <div>
           <div className="mb-2 font-(family-name:--font-space-mono) text-xs font-bold uppercase tracking-[0.05em] text-[var(--color-ink)]">
